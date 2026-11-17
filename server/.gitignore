@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Firebase service account file (legacy — use .env instead)
+credentials.json
+
+# Dependencies
+node_modules
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+LICENSE_API.md
+
+# App installers (see downloads/README.md)
+
+
+!downloads/README.md

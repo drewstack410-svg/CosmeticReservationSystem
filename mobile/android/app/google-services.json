@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "276302750491",
+    "project_id": "pose-7582d",
+    "storage_bucket": "pose-7582d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:276302750491:android:a318bdde529cd9cd8769be",
+        "android_client_info": {
+          "package_name": "com.kbyai.facerecognition_flutter"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb2ataQKOpwXRAkg2DsakufdkjRKBbrWo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:276302750491:android:5a46de4fe775798a8769be",
+        "android_client_info": {
+          "package_name": "com.pose.aestheticclinic"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBb2ataQKOpwXRAkg2DsakufdkjRKBbrWo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

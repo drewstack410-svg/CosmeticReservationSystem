@@ -1,0 +1,22 @@
+{
+  "name": "e-commerce-server",
+  "version": "1.0.0",
+  "description": "E-Commerce server",
+  "main": "server.js",
+  "scripts": {
+    "start": "nodemon server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^17.2.3",
+    "express": "^4.22.1",
+    "firebase-admin": "^14.0.0",
+    "multer": "^2.0.2",
+    "nodemailer": "^9.0.1",
+    "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "jwks-rsa": "3.2.0"
+  }
+}

@@ -1,0 +1,54 @@
+*{
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+html {
+  font-size: 100%;
+}
+
+@media (max-width: 599.95px) {
+  html {
+    font-size: 93.75%;
+  }
+}
+
+@media (min-width: 1200px) {
+  html {
+    font-size: 106.25%;
+  }
+}
+
+/* Custom Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--palette-background, #f4f7f9);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gradient-button, linear-gradient(135deg, #a855f7 0%, #00d2ff 100%));
+  border-radius: 10px;
+  border: 2px solid var(--palette-background, #f4f7f9);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gradient-button-hover, linear-gradient(135deg, #9333ea 0%, #00b4d8 100%));
+}
+
+/* Firefox Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--palette-primary, #00b4d8) var(--palette-background, #f4f7f9);
+}

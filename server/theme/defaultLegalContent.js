@@ -1,0 +1,114 @@
+/**
+ * Default legal page sections. Use {{companyName}} and {{email}} placeholders.
+ */
+
+function newSectionId(prefix) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function createSection(id, title, details) {
+  return { id, title, details };
+}
+
+function getDefaultPrivacyPolicySections() {
+  return [
+    createSection(
+      newSectionId('privacy'),
+      'Introduction',
+      '{{companyName}} ("we", "us", or "our") respects your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our laundry management platform, website, and related services.\n\nBy using our services, you agree to the collection and use of information in accordance with this policy.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'Information we collect',
+      'We may collect personal information you provide directly, such as your name, email address, phone number, business details, and delivery addresses.\n\nWe also collect usage data automatically, including device information, log data, and how you interact with our platform to improve performance and security.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'How we use your information',
+      'We use collected information to provide and maintain our services, process orders, manage accounts, communicate with you, and improve our platform.\n\nWe may also use your information to send service-related notices, respond to support requests, and comply with legal obligations.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'Sharing your information',
+      'We do not sell your personal information. We may share data with trusted service providers who assist in operating our platform, subject to confidentiality obligations.\n\nWe may disclose information when required by law or to protect the rights, property, or safety of our users and the public.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'Data retention and security',
+      'We retain personal information only as long as necessary for the purposes described in this policy or as required by law.\n\nWe implement reasonable administrative, technical, and physical safeguards to protect your data. However, no method of transmission over the internet is completely secure.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'Your rights',
+      'Depending on your location, you may have rights to access, correct, delete, or restrict processing of your personal information.\n\nTo exercise these rights or ask questions about this policy, contact us at {{email}}.',
+    ),
+    createSection(
+      newSectionId('privacy'),
+      'Changes to this policy',
+      'We may update this Privacy Policy from time to time. Changes will be posted on this page with an updated "Last updated" date.\n\nContinued use of our services after changes constitutes acceptance of the revised policy.',
+    ),
+  ];
+}
+
+function getDefaultTermsOfServiceSections() {
+  return [
+    createSection(
+      newSectionId('terms'),
+      'Agreement to terms',
+      'These Terms of Service ("Terms") govern your access to and use of the {{companyName}} platform and related services. By creating an account or using our services, you agree to be bound by these Terms.\n\nIf you do not agree, you may not use our services.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Accounts and eligibility',
+      'You must provide accurate information when registering and keep your account credentials secure. You are responsible for all activity under your account.\n\nYou must be at least 18 years old or have legal authority to enter into these Terms on behalf of a business.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Use of the platform',
+      'You may use our platform only for lawful business purposes related to laundry and delivery operations.\n\nYou agree not to misuse the service, attempt unauthorized access, interfere with platform operation, or upload harmful or illegal content.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Subscriptions and payments',
+      'Some features may require a paid subscription or license. Fees, billing cycles, and renewal terms will be presented at the time of purchase.\n\nFailure to pay applicable fees may result in suspension or termination of access.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Intellectual property',
+      '{{companyName}} and its licensors retain all rights to the platform, software, branding, and content, except for data you submit through the service.\n\nYou retain ownership of your business data and grant us a limited license to process it solely to provide the services.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Disclaimer of warranties',
+      'Our services are provided "as is" and "as available" without warranties of any kind, whether express or implied, to the fullest extent permitted by law.\n\nWe do not guarantee uninterrupted or error-free operation.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Limitation of liability',
+      'To the maximum extent permitted by law, we shall not be liable for indirect, incidental, special, consequential, or punitive damages arising from your use of the platform.\n\nOur total liability for any claim related to the services shall not exceed the amount you paid us in the twelve months preceding the claim.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Termination',
+      'We may suspend or terminate access if you violate these Terms or if required for legal or security reasons.\n\nYou may stop using the service at any time. Provisions that by nature should survive termination will remain in effect.',
+    ),
+    createSection(
+      newSectionId('terms'),
+      'Contact',
+      'Questions about these Terms may be sent to {{email}}.',
+    ),
+  ];
+}
+
+function cloneDefaultSections(sections) {
+  return sections.map((section) => ({
+    ...section,
+    id: newSectionId(section.id.split('-')[0] || 'legal'),
+  }));
+}
+
+module.exports = {
+  getDefaultPrivacyPolicySections,
+  getDefaultTermsOfServiceSections,
+  cloneDefaultSections,
+};
