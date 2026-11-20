@@ -375,47 +375,6 @@ async function markAllNotificationsRead({ userId, role }) {
   return snapshot.size;
 }
 
-/**
- * In-app + push (+ email when SMTP is configured) when a visit is within 24 hours.
- */
-async function notifyCustomerAppointmentReminder(appointment, appointmentId) {
-  const userId = String(appointment?.userId || '').trim();
-  const email = String(appointment?.email || '').trim();
-  if (!userId && !email) return null;
-
-  const summary = formatAppointmentSummary(appointment);
-  const title = 'Appointment reminder';
-  const body = `Your ${summary} is within 24 hours. Please arrive on time.`;
-
-  let notificationId = null;
-  if (userId) {
-    notificationId = await createNotification({
-      audience: 'customer',
-      userId,
-      title,
-      body,
-      type: 'appointment_reminder_24h',
-      appointmentId,
-    });
-  }
-
-  try {
-    const { sendAppointmentReminderEmail } = require('./emailService');
-    await sendAppointmentReminderEmail({
-      email,
-      clientName: appointment?.name,
-      service: appointment?.service,
-      date: appointment?.date,
-      timeSlot: appointment?.timeSlot,
-      doctor: appointment?.doctor,
-    });
-  } catch (err) {
-    console.warn('Failed to send appointment reminder email:', err.message);
-  }
-
-  return notificationId;
-}
-
 module.exports = {
   serializeNotification,
   sortNotifications,
@@ -424,7 +383,6 @@ module.exports = {
   notifyChatMessage,
   notifyCustomerAppointmentStatus,
   notifyCustomerDoctorAssigned,
-  notifyCustomerAppointmentReminder,
   notifyCustomersServicePromo,
   buildServicePromoCopy,
   listNotificationsForUser,

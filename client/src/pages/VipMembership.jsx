@@ -80,7 +80,7 @@ function VipMembership() {
     },
     {
       title: 'Member priority',
-      body: 'Enjoy membership perks reserved for VIP clients at POSE Aesthetic Clinic.',
+      body: 'Enjoy membership perks reserved for VIP clients at Cosmetic Reservation System.',
     },
   ]), []);
 
@@ -222,7 +222,7 @@ function VipMembership() {
         }}
       >
         <Typography variant="overline" sx={{ color: '#FFC107', letterSpacing: 1.4, fontWeight: 800 }}>
-          POSE VIP
+          VIP
         </Typography>
         <Typography variant="h5" fontWeight={800} sx={{ mt: 0.5, mb: 1 }}>
           Unlock member pricing and recognition

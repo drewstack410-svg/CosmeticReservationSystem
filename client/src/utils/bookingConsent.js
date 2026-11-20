@@ -9,7 +9,7 @@ export const HEALTH_QUESTIONS = [
   { id: 'surgery', label: 'Recent surgery or procedure' },
 ];
 
-export const WAIVER_TEXT = 'I understand that aesthetic procedures can cause redness, swelling, or other reactions. I have disclosed my health conditions and I consent to treatment. I release POSE Aesthetic Clinic from claims arising from a procedure I agreed to, except where caused by the clinic’s negligence.';
+export const WAIVER_TEXT = 'I understand that aesthetic procedures can cause redness, swelling, or other reactions. I have disclosed my health conditions and I consent to treatment. I release Cosmetic Reservation System from claims arising from a procedure I agreed to, except where caused by the clinic’s negligence.';
 
 export const POLICY_TEXT = 'Reservation fees are non-refundable and hold the appointment. A missed visit is not refunded. Any remaining balance is payable at the clinic. The clinic may postpone or refuse a procedure when a disclosed condition makes it unsafe.';
 

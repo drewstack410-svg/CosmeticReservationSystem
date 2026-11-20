@@ -144,7 +144,7 @@ async function sendAppointmentDoctorAssignedEmail({
 
   const { mailer, config } = await getTransporter();
   const from = config.from || config.auth.user;
-  const appName = config.appName || 'POSE Aesthetic Clinic';
+  const appName = config.appName || 'Cosmetic Reservation System';
   const name = String(clientName || '').trim() || 'there';
   const specialist = String(doctor || '').trim() || 'your specialist';
   const serviceLabel = String(service || '').trim() || 'your appointment';
@@ -159,7 +159,7 @@ async function sendAppointmentDoctorAssignedEmail({
     `Good news — we've assigned ${specialist} for ${serviceLabel}.`,
     schedule ? `Schedule: ${schedule}.` : null,
     '',
-    'You can review this booking in the POSE mobile app.',
+    'You can review this booking in the mobile app.',
     '',
     `— ${appName}`,
   ].filter((line) => line != null);
@@ -175,68 +175,7 @@ async function sendAppointmentDoctorAssignedEmail({
         <p>Good news — we've assigned <strong>${specialist}</strong> for
           <strong>${serviceLabel}</strong>.</p>
         ${schedule ? `<p><strong>Schedule:</strong> ${schedule}</p>` : ''}
-        <p style="color: #64748b;">You can review this booking in the POSE mobile app.</p>
-        <p style="color: #64748b;">— ${appName}</p>
-      </div>
-    `,
-  });
-
-  return true;
-}
-
-/**
- * 24-hour appointment reminder for the client.
- */
-async function sendAppointmentReminderEmail({
-  email,
-  clientName = '',
-  service = '',
-  date = '',
-  timeSlot = '',
-  doctor = '',
-}) {
-  const to = String(email || '').trim();
-  if (!to) return false;
-
-  const configured = await isEmailConfigured();
-  if (!configured) return false;
-
-  const { mailer, config } = await getTransporter();
-  const from = config.from || config.auth.user;
-  const appName = config.appName || 'POSE Aesthetic Clinic';
-  const name = String(clientName || '').trim() || 'there';
-  const serviceLabel = String(service || '').trim() || 'your appointment';
-  const schedule = [String(date || '').trim(), String(timeSlot || '').trim()]
-    .filter(Boolean)
-    .join(' at ');
-  const specialist = String(doctor || '').trim();
-
-  const subject = `${appName}: reminder — your appointment is within 24 hours`;
-  const textLines = [
-    `Hi ${name},`,
-    '',
-    `This is a friendly reminder that your ${serviceLabel} is coming up within 24 hours.`,
-    schedule ? `Schedule: ${schedule}.` : null,
-    specialist ? `Specialist: ${specialist}.` : null,
-    '',
-    'Please arrive a little early. If you need to reschedule, contact the clinic as soon as you can.',
-    '',
-    `— ${appName}`,
-  ].filter((line) => line != null);
-
-  await mailer.sendMail({
-    from,
-    to,
-    subject,
-    text: textLines.join('\n'),
-    html: `
-      <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #0f172a;">
-        <p>Hi ${name},</p>
-        <p>This is a friendly reminder that your
-          <strong>${serviceLabel}</strong> is coming up within 24 hours.</p>
-        ${schedule ? `<p><strong>Schedule:</strong> ${schedule}</p>` : ''}
-        ${specialist ? `<p><strong>Specialist:</strong> ${specialist}</p>` : ''}
-        <p>Please arrive a little early. If you need to reschedule, contact the clinic as soon as you can.</p>
+        <p style="color: #64748b;">You can review this booking in the mobile app.</p>
         <p style="color: #64748b;">— ${appName}</p>
       </div>
     `,
@@ -250,7 +189,6 @@ module.exports = {
   sendPasswordResetOtpEmail,
   sendSignupVerificationOtpEmail,
   sendAppointmentDoctorAssignedEmail,
-  sendAppointmentReminderEmail,
   isEmailConfigured,
   clearTransporterCache,
   SETTINGS_REQUIRED_MESSAGE,

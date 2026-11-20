@@ -1,6 +1,10 @@
 import '../utils/image_url.dart';
 
-const _placeholderNames = {'your app name', 'app logo placeholder'};
+const _placeholderNames = {
+  'your app name',
+  'app logo placeholder',
+  'pose aesthetic clinic',
+};
 
 /// Company branding — mirrors `client/src/theme/company.js` defaults.
 class CompanyProfile {
@@ -17,9 +21,9 @@ class CompanyProfile {
   final bool showWordmark;
 
   static const CompanyProfile defaults = CompanyProfile(
-    companyName: 'POSE Aesthetic Clinic',
+    companyName: 'Cosmetic Reservation System',
     logoSrc: null,
-    logoAlt: 'POSE Aesthetic Clinic logo',
+    logoAlt: 'Cosmetic Reservation System avatar',
     showWordmark: true,
   );
 
@@ -36,12 +40,17 @@ class CompanyProfile {
     }
 
     final rawLogoSrc = profile['logoSrc']?.toString().trim();
-    final logoSrc = rawLogoSrc != null && rawLogoSrc.isNotEmpty ? rawLogoSrc : null;
+    final logoSrc = rawLogoSrc != null &&
+            rawLogoSrc.isNotEmpty &&
+            rawLogoSrc != '/logo.svg'
+        ? rawLogoSrc
+        : null;
 
     var logoAlt = profile['logoAlt']?.toString().trim() ?? '';
     if (logoAlt.isEmpty ||
-        _placeholderNames.contains(logoAlt.toLowerCase())) {
-      logoAlt = '$companyName logo';
+        _placeholderNames.contains(logoAlt.toLowerCase()) ||
+        logoAlt.toLowerCase().contains('pose aesthetic clinic')) {
+      logoAlt = '$companyName avatar';
     }
 
     final showWordmark = profile['showWordmark'] is bool

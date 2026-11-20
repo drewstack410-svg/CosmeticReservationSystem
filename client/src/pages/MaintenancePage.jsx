@@ -35,7 +35,7 @@ function MaintenancePage() {
   const { isLicensed, isExpired, loading: licenseLoading } = useLicense();
   const { isCapstone } = useCapstone();
   const { company } = useCompany();
-  const brandName = String(company?.companyName || brand.name || '').trim() || 'POSE Aesthetic Clinic';
+  const brandName = String(company?.companyName || brand.name || '').trim() || 'Cosmetic Reservation System';
   const [checkingRole, setCheckingRole] = useState(true);
   const [isEndUser, setIsEndUser] = useState(false);
   const [signingOut, setSigningOut] = useState(false);

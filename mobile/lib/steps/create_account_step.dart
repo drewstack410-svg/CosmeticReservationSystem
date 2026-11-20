@@ -79,7 +79,7 @@ class _CreateAccountStepState extends State<CreateAccountStep> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: const [
               Text(
-                'Terms and Conditions for POSE Aesthetic Clinic',
+                'Terms and Conditions for Cosmetic Reservation System',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               SizedBox(height: 16),
@@ -88,7 +88,7 @@ class _CreateAccountStepState extends State<CreateAccountStep> {
                 style: TextStyle(fontWeight: FontWeight.bold),
               ),
               Text(
-                'By creating an account and using POSE Aesthetic Clinic, you agree to these terms and conditions.',
+                'By creating an account and using Cosmetic Reservation System, you agree to these terms and conditions.',
               ),
               SizedBox(height: 12),
               Text(

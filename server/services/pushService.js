@@ -24,7 +24,7 @@ async function sendToTokens(tokens, { title, body, data } = {}) {
   const response = await getMessaging().sendEachForMulticast({
     tokens: unique,
     notification: {
-      title: String(title || 'POSE Aesthetic Clinic').trim() || 'POSE Aesthetic Clinic',
+      title: String(title || 'Cosmetic Reservation System').trim() || 'Cosmetic Reservation System',
       body: String(body || '').trim(),
     },
     data: stringifyData(data),

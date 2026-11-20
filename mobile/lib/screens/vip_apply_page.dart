@@ -107,7 +107,7 @@ class VipApplyPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'POSE VIP',
+                      'VIP',
                       style: TextStyle(
                         color: Color(0xFFFFC107),
                         fontWeight: FontWeight.w800,

@@ -47,15 +47,15 @@ function CoverPhotoLayer({ image, showPlaceholder, compact = false, portraitSlot
           variant="h4"
           component="span"
           sx={{
-            color: 'rgba(255, 255, 255, 0.55)',
-            fontWeight: 600,
-            letterSpacing: compact ? '0.04em' : '0.06em',
+            color: 'rgba(255, 255, 255, 0.22)',
+            fontWeight: 500,
+            letterSpacing: compact ? '0.04em' : '0.18em',
             textTransform: 'uppercase',
             fontSize: compact
               ? (portraitSlot
                 ? 'clamp(0.28rem, 22cqw, 0.42rem)'
                 : 'clamp(0.45rem, 8cqw, 0.72rem)')
-              : { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' },
+              : { xs: '0.85rem', sm: '0.95rem', md: '1.05rem' },
             lineHeight: 1.15,
             textAlign: 'center',
             wordBreak: 'break-word',
@@ -171,20 +171,35 @@ function SlideCopyBlock({
     overflow: preview ? 'hidden' : 'visible',
   };
 
+  const accent = themeColors?.roseGold || '#a855f7';
+  const accentLight = themeColors?.roseGoldLight || '#c084fc';
+
   return (
     <Box
       sx={{
         width: '100%',
-        maxWidth: preview ? '100%' : { xs: '100%', md: 640 },
+        maxWidth: preview ? '100%' : { xs: '100%', sm: 560, md: 680 },
+        mx: preview ? 0 : 'auto',
         color: '#fff',
+        textAlign: preview ? 'left' : 'center',
         boxSizing: 'border-box',
         overflow: 'hidden',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: preview ? 'flex-start' : 'center',
       }}
     >
       <Typography component={preview ? 'p' : 'h1'} sx={titleSx}>
         {slide.title}
       </Typography>
-      <Typography component="p" sx={bodySx}>
+      <Typography
+        component="p"
+        sx={{
+          ...bodySx,
+          maxWidth: preview ? '100%' : 520,
+          mx: preview ? 0 : 'auto',
+        }}
+      >
         {slide.description}
       </Typography>
       <Button
@@ -193,21 +208,24 @@ function SlideCopyBlock({
         onClick={onCta}
         sx={{
           width: preview ? 'auto' : { xs: '100%', sm: 'auto' },
-          px: preview ? 1.25 : { xs: 3, sm: 4 },
-          py: preview ? 0.4 : { xs: 1.2, sm: 1.35 },
+          px: preview ? 1.25 : { xs: 3.5, sm: 4.25 },
+          py: preview ? 0.4 : { xs: 1.25, sm: 1.4 },
           fontSize: preview ? '0.65rem' : '0.78rem',
-          letterSpacing: preview ? undefined : '0.1em',
+          letterSpacing: preview ? undefined : '0.12em',
           textTransform: preview ? undefined : 'uppercase',
-          fontWeight: 500,
-          borderRadius: preview ? undefined : 0,
-          bgcolor: preview ? undefined : themeColors?.ctaBg || '#2c2825',
-          color: preview ? undefined : themeColors?.ctaText || '#fff',
-          boxShadow: preview ? undefined : 'none',
+          fontWeight: 600,
+          borderRadius: preview ? undefined : 999,
+          backgroundImage: preview
+            ? undefined
+            : `linear-gradient(135deg, ${accentLight} 0%, ${accent} 100%) !important`,
+          backgroundColor: preview ? undefined : `${accent} !important`,
+          color: '#fff !important',
+          boxShadow: preview ? undefined : 'none !important',
           pointerEvents: preview ? 'none' : 'auto',
           display: showCta ? 'inline-flex' : 'none',
           '&:hover': preview ? undefined : {
-            bgcolor: '#fff',
-            boxShadow: `0 8px 24px ${themeColors?.ctaBg || '#000'}26`,
+            filter: 'brightness(1.08)',
+            boxShadow: `0 14px 36px ${accent}55 !important`,
           },
         }}
       >
@@ -386,7 +404,10 @@ function HeroSlider({
   const showCopy = !isBackground;
   const showCta = !isBackground && !preview;
   const previewCopy = preview ? previewCopyLayout(previewOrientation) : null;
-  const heroOverlay = `linear-gradient(to top, ${colors.ink}b8 0%, ${colors.ink}61 48%, ${colors.ink}1f 100%)`;
+  const heroOverlay = `
+    radial-gradient(ellipse 80% 60% at 50% 35%, ${colors.roseGold}33 0%, transparent 55%),
+    linear-gradient(180deg, ${colors.ink}e6 0%, ${colors.ink}b8 42%, ${colors.ink}d9 100%)
+  `;
 
   return (
     <Box
@@ -482,15 +503,17 @@ function HeroSlider({
                       position: 'relative',
                       height: '100%',
                       display: 'flex',
-                      alignItems: 'flex-end',
+                      alignItems: preview ? 'flex-end' : 'center',
+                      justifyContent: preview ? 'flex-start' : 'center',
                       width: '100%',
                       maxWidth: '100%',
                       boxSizing: 'border-box',
+                      zIndex: 1,
                       ...(preview && previewCopy
                         ? previewCopy.wrapper
                         : {
                             px: { xs: 2.5, sm: 3, md: 4 },
-                            pb: { xs: 7, sm: 8, md: 10 },
+                            pb: { xs: 8, sm: 9, md: 10 },
                             pt: { xs: 10, sm: 12 },
                           }),
                     }}

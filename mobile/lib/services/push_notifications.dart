@@ -94,7 +94,7 @@ class PushNotifications {
     final notification = message.notification;
     final title = notification?.title?.trim().isNotEmpty == true
         ? notification!.title!
-        : (message.data['title']?.toString() ?? 'POSE Aesthetic Clinic');
+        : (message.data['title']?.toString() ?? 'Cosmetic Reservation System');
     final body = notification?.body?.trim().isNotEmpty == true
         ? notification!.body!
         : (message.data['body']?.toString() ?? 'You have a new notification');

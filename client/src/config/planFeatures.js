@@ -1,5 +1,5 @@
 /**
- * DrewStack plan limitation names used by POSE Aesthetic Clinic.
+ * DrewStack plan limitation names used by Cosmetic Reservation System.
  * Keep names stable — they must match DrewStack plan limitation labels.
  * @see LICENSE_PLAN_FEATURES.md
  */

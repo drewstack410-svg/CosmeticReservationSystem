@@ -1,15 +1,17 @@
+import defaultLogo from '../assets/logo.png';
+
 /**
  * Brand identity — replace with your product name, logo, and copy.
  */
 export const brand = {
-  name: 'POSE Aesthetic Clinic',
-  tagline: 'Refined beauty, naturally you.',
-  companyName: 'POSE Aesthetic Clinic',
-  description: 'Personalized aesthetic treatments in a serene, luxurious setting.',
+  name: 'Cosmetic Reservation System',
+  tagline: 'Book treatments with ease.',
+  companyName: 'Cosmetic Reservation System',
+  description: 'Appointment booking and clinic management for cosmetic services.',
   logo: {
-    src: '/logo.svg',
-    favicon: '/logo.svg',
-    alt: 'POSE Aesthetic Clinic logo',
+    src: defaultLogo,
+    favicon: '/logo.png',
+    alt: 'Cosmetic Reservation System logo',
     width: 36,
     height: 36,
   },

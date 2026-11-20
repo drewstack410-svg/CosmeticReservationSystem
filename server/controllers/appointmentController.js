@@ -355,9 +355,6 @@ async function updateAppointment(req, res) {
       }
       updates.date = nextDate;
       updates.timeSlot = nextTimeSlot;
-      // New schedule needs a fresh 24h reminder window.
-      updates.reminder24hSentAt = FieldValue.delete();
-      updates.reminder24hSentFor = FieldValue.delete();
       if (req.body?.status == null && typeof req.body?.confirmed !== 'boolean') {
         updates.status = 'reschedule';
         updates.confirmed = confirmedFromStatus('reschedule');

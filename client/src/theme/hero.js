@@ -11,7 +11,7 @@ export const HERO_PORTRAIT_ASPECT_RATIO = '9 / 16';
 export const HERO_CTA = { label: 'Book Consultation', path: '/#contact' };
 
 export const defaultHero = {
-  title: 'Your headline goes here',
+  title: 'Beauty, booked with ease',
   description: brand.description,
   images: [''],
   portraitImages: [''],
@@ -34,13 +34,21 @@ function syncPortraitImages(portraitImages, landscapeImages) {
   return images.map((_, index) => portraits[index] ?? '');
 }
 
+function resolveHeroTitle(value) {
+  const title = String(value ?? '').trim();
+  if (!title || title.toLowerCase() === 'your headline goes here') {
+    return defaultHero.title;
+  }
+  return title;
+}
+
 /** Merge saved hero / legacy heroSlides into the canonical hero shape. */
 export function normalizeHero(hero, legacySlides) {
   if (hero && typeof hero === 'object') {
     const images = normalizeImages(hero.images);
     return {
-      title: hero.title ?? defaultHero.title,
-      description: hero.description ?? defaultHero.description,
+      title: resolveHeroTitle(hero.title),
+      description: hero.description?.trim() || defaultHero.description,
       images,
       portraitImages: syncPortraitImages(hero.portraitImages, images),
     };

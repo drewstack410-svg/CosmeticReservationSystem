@@ -128,7 +128,7 @@ export function exportClinicAnalyticsPdf(report) {
 
   downloadPdfReport({
     filename: `pose_analytics_${sanitizeFilename(report.rangeLabel)}_${reportTimestamp()}`,
-    title: 'POSE Aesthetic Clinic · Analytics',
+    title: 'Cosmetic Reservation System · Analytics',
     subtitle: `${report.rangeLabel || 'Selected month'} · Generated ${new Date().toLocaleString()}`,
     sections: [
       {
@@ -256,7 +256,7 @@ export function buildAppointmentsReport({
     const receipt = appointmentReceipt(item);
     const bookingNumber = String(item.bookingNumber || '').trim()
       || (item.id
-        ? `POSE-${String(item.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-8)}`
+        ? `CRS-${String(item.id).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-8)}`
         : '—');
     return [
       bookingNumber,
@@ -282,7 +282,7 @@ export function buildAppointmentsReport({
 
   return {
     filename: `pose_appointments_${filterSlug}_${reportTimestamp()}`,
-    title: 'POSE Aesthetic Clinic · Appointments Report',
+    title: 'Cosmetic Reservation System · Appointments Report',
     subtitle: `${appointments.length} record(s) · Filter: ${filterLabel} · Generated ${new Date().toLocaleString()}`,
     excelSheets: [{ name: 'Appointments', headers, rows }],
     pdfSections: [{ heading: 'Appointments', headers, rows }],

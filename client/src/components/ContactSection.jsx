@@ -2,13 +2,9 @@ import {
   Box,
   Container,
   Typography,
-  Grid,
-  Paper,
-  Card,
-  CardContent,
   Link,
 } from '@mui/material';
-import { Email, Phone, LocationOn, AccessTime } from '@mui/icons-material';
+import { Email, Phone, LocationOn, AccessTime, ArrowOutward } from '@mui/icons-material';
 import PropTypes from 'prop-types';
 import { useCompany } from '../contexts/CompanyProvider';
 import { useLandingTheme } from '../hooks/useLandingTheme';
@@ -16,65 +12,76 @@ import { displayFont } from '../theme/landing';
 import {
   sectionTitle,
   sectionSubtitle,
-  gridSpacing,
-  cardPaddingLg,
-  iconBox,
 } from '../theme/responsive';
 
-function ContactItem({ icon: Icon, label, value, href, elegant, colors }) {
-  const iconSx = elegant
-    ? {
-        borderRadius: '50%',
-        border: '1px solid',
-        borderColor: colors.divider,
-        bgcolor: 'transparent',
-        color: colors.roseGold,
-      }
-    : {
-        borderRadius: 2,
-        bgcolor: 'primary.light',
-        color: 'primary.dark',
-      };
-
+function ContactRow({ icon: Icon, label, value, href, elegant, colors }) {
   const content = (
-    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'auto 1fr auto',
+        gap: 2,
+        alignItems: 'center',
+        py: elegant ? 2.25 : 1.5,
+        borderBottom: elegant ? `1px solid ${colors.divider}` : 'none',
+        transition: 'padding-left 0.25s ease, color 0.25s ease',
+        ...(elegant && {
+          '&:hover': {
+            pl: 1,
+          },
+        }),
+      }}
+    >
       <Box
         sx={{
+          width: 42,
+          height: 42,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          flexShrink: 0,
-          ...iconBox.md,
-          ...iconSx,
+          borderRadius: elegant ? '50%' : 2,
+          border: elegant ? `1px solid ${colors.divider}` : 'none',
+          bgcolor: elegant ? 'transparent' : 'primary.light',
+          color: elegant ? colors.roseGold : 'primary.dark',
         }}
       >
-        <Icon sx={{ fontSize: { xs: 20, md: 24 } }} />
+        <Icon sx={{ fontSize: 20 }} />
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography
-          variant="subtitle2"
-          fontWeight={600}
-          gutterBottom
           sx={{
-            fontSize: { xs: '0.8125rem', sm: '0.875rem' },
-            ...(elegant && { color: colors.charcoal, letterSpacing: '0.04em' }),
+            fontSize: '0.68rem',
+            letterSpacing: '0.18em',
+            textTransform: 'uppercase',
+            fontWeight: 600,
+            color: elegant ? colors.muted : 'text.secondary',
+            mb: 0.35,
           }}
         >
           {label}
         </Typography>
         <Typography
-          variant="body2"
-          color="text.secondary"
           sx={{
-            lineHeight: 1.6,
-            fontSize: { xs: '0.8125rem', sm: '0.875rem' },
+            fontSize: { xs: '0.95rem', sm: '1.02rem' },
+            lineHeight: 1.5,
+            color: elegant ? colors.charcoal : 'text.primary',
             wordBreak: 'break-word',
-            ...(elegant && { color: colors.muted }),
           }}
         >
           {value}
         </Typography>
       </Box>
+      {href ? (
+        <ArrowOutward
+          sx={{
+            fontSize: 18,
+            color: elegant ? colors.roseGold : 'primary.main',
+            opacity: 0.85,
+          }}
+        />
+      ) : (
+        <Box sx={{ width: 18 }} />
+      )}
     </Box>
   );
 
@@ -85,12 +92,7 @@ function ContactItem({ icon: Icon, label, value, href, elegant, colors }) {
         target={href.startsWith('http') ? '_blank' : undefined}
         rel={href.startsWith('http') ? 'noopener noreferrer' : undefined}
         underline="none"
-        sx={{
-          display: 'block',
-          borderRadius: elegant ? 0 : 2,
-          transition: 'background-color 0.2s ease',
-          '&:hover': { bgcolor: elegant ? colors.blush : 'action.hover' },
-        }}
+        color="inherit"
       >
         {content}
       </Link>
@@ -100,7 +102,7 @@ function ContactItem({ icon: Icon, label, value, href, elegant, colors }) {
   return content;
 }
 
-ContactItem.propTypes = {
+ContactRow.propTypes = {
   icon: PropTypes.elementType.isRequired,
   label: PropTypes.string.isRequired,
   value: PropTypes.string.isRequired,
@@ -112,13 +114,7 @@ ContactItem.propTypes = {
 function ContactSection({ sectionSx, elegant = false }) {
   const { company } = useCompany();
   const landingTheme = useLandingTheme();
-  const {
-    colors,
-    sectionEyebrow,
-    sectionTitleElegant,
-    sectionSubtitleElegant,
-    elegantCard,
-  } = landingTheme;
+  const { colors } = landingTheme;
 
   const contactItems = [
     {
@@ -137,7 +133,7 @@ function ContactSection({ sectionSx, elegant = false }) {
       icon: LocationOn,
       label: 'Clinic',
       value: `${company.address}, ${company.city}`,
-      href: company.directionsUrl,
+      href: company.directionsUrl || undefined,
     },
     {
       icon: AccessTime,
@@ -151,141 +147,160 @@ function ContactSection({ sectionSx, elegant = false }) {
       || 'We would be delighted to welcome you. Reach out to schedule a consultation or learn more about our treatments.')
     : 'Questions about our services? Visit us, call, or send a message — we\'re here to help.';
 
+  if (!elegant) {
+    return (
+      <Box
+        id="contact"
+        component="section"
+        sx={{
+          ...sectionSx,
+          bgcolor: 'background.paper',
+          scrollMarginTop: sectionSx?.scrollMarginTop,
+        }}
+      >
+        <Container maxWidth="lg">
+          <Typography variant="h4" component="h2" data-aos="fade-up" sx={sectionTitle} gutterBottom>
+            Contact Us
+          </Typography>
+          <Typography variant="body1" data-aos="fade-up" data-aos-delay="100" sx={sectionSubtitle}>
+            {subtitleCopy}
+          </Typography>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: 560 }}>
+            {contactItems.map((item) => (
+              <ContactRow key={item.label} {...item} elegant={false} colors={colors} />
+            ))}
+          </Box>
+        </Container>
+      </Box>
+    );
+  }
+
   return (
     <Box
       id="contact"
       component="section"
       sx={{
         ...sectionSx,
-        bgcolor: elegant ? colors.cream : 'background.paper',
+        bgcolor: colors.warmWhite,
         scrollMarginTop: sectionSx?.scrollMarginTop,
       }}
     >
       <Container maxWidth="lg">
-        {elegant ? (
-          <Box sx={{ textAlign: 'center', mb: { xs: 4, md: 6 } }}>
-            <Typography component="span" data-aos="fade-up" sx={sectionEyebrow}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr', lg: '0.9fr 1.1fr' },
+            gap: { xs: 4, lg: 6 },
+            alignItems: 'stretch',
+          }}
+        >
+          <Box>
+            <Typography
+              component="span"
+              data-aos="fade-up"
+              sx={{
+                display: 'block',
+                fontFamily: displayFont,
+                fontSize: { xs: '2.75rem', md: '3.5rem' },
+                lineHeight: 0.9,
+                color: colors.roseGold,
+                letterSpacing: '-0.04em',
+                mb: 1.5,
+              }}
+            >
+              04
+            </Typography>
+            <Typography
+              component="span"
+              data-aos="fade-up"
+              data-aos-delay="40"
+              sx={{
+                display: 'block',
+                letterSpacing: '0.28em',
+                textTransform: 'uppercase',
+                fontSize: '0.68rem',
+                fontWeight: 600,
+                color: colors.roseGold,
+                mb: 1.25,
+              }}
+            >
               {company.landing?.contactSection?.eyebrow || 'Visit Us'}
             </Typography>
+            <Typography
+              component="h2"
+              data-aos="fade-up"
+              data-aos-delay="80"
+              sx={{
+                fontFamily: displayFont,
+                fontWeight: 400,
+                fontSize: { xs: '2.15rem', sm: '2.6rem', md: '3rem' },
+                lineHeight: 1.05,
+                color: colors.charcoal,
+                letterSpacing: '-0.02em',
+                mb: 2,
+              }}
+            >
+              Contact Us
+            </Typography>
+            <Typography
+              data-aos="fade-up"
+              data-aos-delay="120"
+              sx={{
+                color: colors.muted,
+                fontSize: { xs: '0.95rem', sm: '1.05rem' },
+                lineHeight: 1.75,
+                mb: { xs: 3, md: 4 },
+                maxWidth: 420,
+              }}
+            >
+              {subtitleCopy}
+            </Typography>
+
+            <Box data-aos="fade-up" data-aos-delay="160">
+              {contactItems.map((item) => (
+                <ContactRow key={item.label} {...item} elegant colors={colors} />
+              ))}
+            </Box>
+          </Box>
+
+          <Box
+            data-aos="fade-left"
+            data-aos-delay="100"
+            sx={{
+              position: 'relative',
+              minHeight: { xs: 300, md: 480 },
+              bgcolor: colors.blush,
+              overflow: 'hidden',
+            }}
+          >
             <Box
               sx={{
-                width: 56,
-                height: '1px',
-                bgcolor: colors.roseGold,
-                mx: 'auto',
-                mb: 2.5,
-                opacity: 0.7,
-              }}
-            />
-            <Typography component="h2" data-aos="fade-up" sx={sectionTitleElegant}>
-              Contact Us
-            </Typography>
-            <Typography data-aos="fade-up" data-aos-delay="100" sx={{ ...sectionSubtitleElegant, mt: 2 }}>
-              {subtitleCopy}
-            </Typography>
-          </Box>
-        ) : (
-          <>
-            <Typography variant="h4" component="h2" data-aos="fade-up" sx={sectionTitle} gutterBottom>
-              Contact Us
-            </Typography>
-            <Typography variant="body1" data-aos="fade-up" data-aos-delay="100" sx={sectionSubtitle}>
-              {subtitleCopy}
-            </Typography>
-          </>
-        )}
-
-        <Grid container spacing={gridSpacing} alignItems="stretch">
-          <Grid size={{ xs: 12, lg: 5 }}>
-            <Card
-              data-aos="fade-right"
-              elevation={elegant ? 0 : 1}
-              sx={{
-                height: '100%',
-                ...(elegant ? elegantCard : {}),
+                position: 'absolute',
+                top: 20,
+                left: 20,
+                zIndex: 1,
+                px: 1.75,
+                py: 1,
+                bgcolor: `${colors.warmWhite}ee`,
+                backdropFilter: 'blur(8px)',
+                maxWidth: '70%',
               }}
             >
-              <CardContent sx={{ p: cardPaddingLg }}>
-                <Typography
-                  variant="h6"
-                  fontWeight={600}
-                  gutterBottom
-                  sx={{
-                    fontSize: { xs: '1.05rem', sm: '1.25rem' },
-                    ...(elegant && {
-                      fontFamily: displayFont,
-                      fontWeight: 400,
-                      fontSize: { xs: '1.35rem', sm: '1.5rem' },
-                      color: colors.charcoal,
-                    }),
-                  }}
-                >
-                  Get in touch
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{
-                    mb: 3,
-                    fontSize: { xs: '0.8125rem', sm: '0.875rem' },
-                    ...(elegant && { color: colors.muted, lineHeight: 1.75 }),
-                  }}
-                >
-                  Our team is available during clinic hours. We look forward to hearing from you.
-                </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-                  {contactItems.map((item) => (
-                    <ContactItem key={item.label} {...item} elegant={elegant} colors={colors} />
-                  ))}
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 12, lg: 7 }}>
-            <Paper
-              data-aos="fade-left"
-              data-aos-delay="100"
-              elevation={0}
-              sx={{
-                height: '100%',
-                minHeight: { xs: 260, sm: 320, md: 420 },
-                overflow: 'hidden',
-                borderRadius: elegant ? 0 : 2,
-                border: 1,
-                borderColor: elegant ? colors.divider : 'divider',
-              }}
-            >
-              <Box
+              <Typography
                 sx={{
-                  px: { xs: 2, sm: 2.5 },
-                  py: { xs: 1.5, sm: 2 },
-                  borderBottom: 1,
-                  borderColor: elegant ? colors.divider : 'divider',
-                  bgcolor: elegant ? colors.warmWhite : 'background.default',
+                  fontFamily: displayFont,
+                  fontSize: '1.05rem',
+                  color: colors.charcoal,
+                  lineHeight: 1.2,
                 }}
               >
-                <Typography
-                  variant="subtitle1"
-                  fontWeight={600}
-                  sx={{
-                    fontSize: { xs: '0.95rem', sm: '1rem' },
-                    ...(elegant && { fontFamily: displayFont, fontWeight: 400, color: colors.charcoal }),
-                  }}
-                >
-                  Find our clinic
-                </Typography>
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{
-                    fontSize: { xs: '0.8125rem', sm: '0.875rem' },
-                    ...(elegant && { color: colors.muted }),
-                  }}
-                >
-                  {company.address}, {company.city}
-                </Typography>
-              </Box>
+                Find our clinic
+              </Typography>
+              <Typography sx={{ mt: 0.5, color: colors.muted, fontSize: '0.8rem', lineHeight: 1.5 }}>
+                {company.address}, {company.city}
+              </Typography>
+            </Box>
+            {company.mapEmbedUrl ? (
               <Box
                 component="iframe"
                 title={`${company.companyName} clinic location`}
@@ -295,15 +310,32 @@ function ContactSection({ sectionSx, elegant = false }) {
                 allowFullScreen
                 sx={{
                   width: '100%',
-                  height: { xs: 240, sm: 300, md: 'calc(100% - 73px)' },
-                  minHeight: { xs: 240, sm: 280 },
+                  height: '100%',
+                  minHeight: { xs: 300, md: 480 },
                   border: 0,
                   display: 'block',
+                  filter: 'grayscale(0.2) contrast(1.05)',
                 }}
               />
-            </Paper>
-          </Grid>
-        </Grid>
+            ) : (
+              <Box
+                sx={{
+                  height: '100%',
+                  minHeight: { xs: 300, md: 480 },
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  px: 3,
+                  textAlign: 'center',
+                }}
+              >
+                <Typography sx={{ color: colors.muted, maxWidth: 280 }}>
+                  Add a map embed URL in Theme settings to show your clinic location here.
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        </Box>
       </Container>
     </Box>
   );

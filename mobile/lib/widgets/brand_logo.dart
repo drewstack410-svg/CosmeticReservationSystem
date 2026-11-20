@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/theme_provider.dart';
 import '../theme/app_palette.dart';
 
-/// Logo from the saved company profile (theme settings), with bundled fallback.
+/// Logo from the saved company profile (theme settings), with avatar fallback.
 class BrandLogo extends StatelessWidget {
   const BrandLogo({
     super.key,
@@ -17,13 +17,23 @@ class BrandLogo extends StatelessWidget {
   final bool? showWordmark;
   final Alignment alignment;
 
-  static const _fallbackAsset = 'assets/images/luxallure-logo_transparent.png';
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'C';
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    final a = parts[0].isNotEmpty ? parts[0][0] : '';
+    final b = parts[1].isNotEmpty ? parts[1][0] : '';
+    return ('$a$b').toUpperCase();
+  }
 
   @override
   Widget build(BuildContext context) {
     final company = context.watch<ThemeProvider>().company;
     final displayWordmark = showWordmark ?? company.showWordmark;
     final logoUrl = company.logoUrl;
+    final avatarSize = height;
 
     return Align(
       alignment: alignment,
@@ -32,15 +42,19 @@ class BrandLogo extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           SizedBox(
-            height: height,
+            height: avatarSize,
+            width: avatarSize,
             child: logoUrl != null
-                ? Image.network(
-                    logoUrl,
-                    height: height,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => _fallbackImage(height),
+                ? ClipOval(
+                    child: Image.network(
+                      logoUrl,
+                      height: avatarSize,
+                      width: avatarSize,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _avatar(company.companyName, avatarSize),
+                    ),
                   )
-                : _fallbackImage(height),
+                : _avatar(company.companyName, avatarSize),
           ),
           if (displayWordmark) ...[
             const SizedBox(height: 12),
@@ -60,15 +74,18 @@ class BrandLogo extends StatelessWidget {
     );
   }
 
-  Widget _fallbackImage(double height) {
-    return Image.asset(
-      _fallbackAsset,
-      height: height,
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => Icon(
-        Icons.spa_outlined,
-        size: height * 0.6,
-        color: livePalette.primary,
+  Widget _avatar(String companyName, double size) {
+    return CircleAvatar(
+      radius: size / 2,
+      backgroundColor: livePalette.primary,
+      foregroundColor: livePalette.primaryContrast,
+      child: Text(
+        _initials(companyName),
+        style: TextStyle(
+          fontSize: size * 0.32,
+          fontWeight: FontWeight.w700,
+          color: livePalette.primaryContrast,
+        ),
       ),
     );
   }

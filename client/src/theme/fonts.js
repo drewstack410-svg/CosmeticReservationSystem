@@ -3,9 +3,9 @@
  */
 export const fonts = {
   /** Primary UI font (loaded via index.html) */
-  primary: 'Jost',
+  primary: 'Outfit',
   /** Serif display font for elegant headings */
-  display: 'Cormorant Garamond',
+  display: 'Playfair Display',
   fallback: [
     '-apple-system',
     'BlinkMacSystemFont',
@@ -23,13 +23,13 @@ export const fontFamily = [
 ].join(', ');
 
 export const googleFontsUrl =
-  'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap';
+  'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap';
 
 export const typography = {
   fontFamily,
   h1: {
     fontFamily: `"${fonts.display}", ${fontFamily}`,
-    fontWeight: 700,
+    fontWeight: 600,
     fontSize: '2.5rem',
     letterSpacing: '-0.02em',
   },

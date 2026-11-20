@@ -4,18 +4,18 @@
  */
 
 export const defaultPalette = {
-  primary: '#00b4d8',
-  primaryLight: '#00d2ff',
-  primaryDark: '#0096c7',
+  primary: '#a855f7',
+  primaryLight: '#c084fc',
+  primaryDark: '#9333ea',
   primaryContrast: '#ffffff',
 
-  secondary: '#a855f7',
-  secondaryLight: '#c084fc',
-  secondaryDark: '#9333ea',
+  secondary: '#00b4d8',
+  secondaryLight: '#00d2ff',
+  secondaryDark: '#0096c7',
   secondaryContrast: '#ffffff',
 
-  background: '#f4f7f9',
-  backgroundAlt: '#eef1f5',
+  background: '#ffffff',
+  backgroundAlt: '#f8f5ff',
   paper: '#ffffff',
 
   text: '#1a1a2e',
@@ -31,8 +31,8 @@ export const defaultPalette = {
   borderHover: '#cbd5e1',
   borderOnInk: 'rgba(148, 163, 184, 0.2)',
   overlay: 'rgba(255, 255, 255, 0.08)',
-  navHover: 'rgba(0, 210, 255, 0.08)',
-  linkHover: '#00d2ff',
+  navHover: 'rgba(168, 85, 247, 0.08)',
+  linkHover: '#c084fc',
 
   error: '#ef4444',
   success: '#10b981',
@@ -40,20 +40,20 @@ export const defaultPalette = {
   info: '#00b4d8',
 
   buttonStyle: 'gradient',
-  gradientButton: 'linear-gradient(135deg, #a855f7 0%, #00d2ff 100%)',
-  gradientButtonHover: 'linear-gradient(135deg, #9333ea 0%, #00b4d8 100%)',
+  gradientButton: 'linear-gradient(135deg, #00d2ff 0%, #a855f7 100%)',
+  gradientButtonHover: 'linear-gradient(135deg, #00b4d8 0%, #9333ea 100%)',
 
   // Legacy keys kept for backward compatibility with saved themes
   gradientHero: 'linear-gradient(180deg, #0b0d17 0%, #12141f 55%, #0b0d17 100%)',
   gradientFooter: 'linear-gradient(160deg, #0b0d17 0%, #12141f 55%, #1a1a2e 100%)',
   gradientAccent: 'linear-gradient(160deg, #0b0d17 0%, #12141f 100%)',
-  gradientGlow: 'radial-gradient(circle at 85% 20%, rgba(0, 210, 255, 0.12) 0%, transparent 50%)',
+  gradientGlow: 'radial-gradient(circle at 85% 20%, rgba(168, 85, 247, 0.14) 0%, transparent 50%)',
 
   /** Dashboard header + landing page navbar */
   navbarBackground: 'rgba(255, 255, 255, 0.92)',
   navbarBorder: '#e2e8f0',
   navbarText: '#1a1a2e',
-  navbarTextActive: '#00b4d8',
+  navbarTextActive: '#a855f7',
   navbarDrawerHeader: 'rgba(255, 255, 255, 0.92)',
 
   /** Public site footer */
@@ -61,9 +61,9 @@ export const defaultPalette = {
   footerText: '#ffffff',
   footerHeading: '#e2e8f0',
   footerTextMuted: '#94a3b8',
-  footerLinkHover: '#00d2ff',
+  footerLinkHover: '#c084fc',
   footerBorder: 'rgba(148, 163, 184, 0.2)',
-  footerIcon: '#c084fc',
+  footerIcon: '#a855f7',
 };
 
 /** Live palette — same object reference across the app */

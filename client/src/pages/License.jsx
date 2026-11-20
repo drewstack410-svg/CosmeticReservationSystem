@@ -186,7 +186,7 @@ function License() {
   };
 
   const email = String(currentUser.email || '').trim();
-  const systemName = licenseProfile?.systemName || licenseProfile?.systemDetails?.name || 'POSE Aesthetic Clinic';
+  const systemName = licenseProfile?.systemName || licenseProfile?.systemDetails?.name || 'Cosmetic Reservation System';
   const planName = licenseProfile?.plan || licenseProfile?.planDetails?.name || '';
   const { title, body } = statusCopy({
     notOnSeatList,

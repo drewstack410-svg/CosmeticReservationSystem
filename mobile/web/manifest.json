@@ -1,11 +1,11 @@
 {
-    "name": "POSE Aesthetic Clinic",
-    "short_name": "POSE",
+    "name": "Cosmetic Reservation System",
+    "short_name": "CRS",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#000000",
-    "theme_color": "#000000",
-    "description": "POSE Aesthetic Clinic mobile app.",
+    "theme_color": "#a855f7",
+    "description": "Cosmetic Reservation System mobile app.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

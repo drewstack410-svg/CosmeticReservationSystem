@@ -18,7 +18,7 @@ const healthQuestions = <HealthQuestion>[
 
 const waiverText =
     'I understand that aesthetic procedures can cause redness, swelling, or other reactions. '
-    'I have disclosed my health conditions and I consent to treatment. I release POSE Aesthetic Clinic '
+    'I have disclosed my health conditions and I consent to treatment. I release Cosmetic Reservation System '
     'from claims arising from a procedure I agreed to, except where caused by the clinic’s negligence.';
 
 const policyText =

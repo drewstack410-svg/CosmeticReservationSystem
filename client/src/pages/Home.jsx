@@ -365,7 +365,7 @@ function Home() {
             {format(new Date(), 'EEEE, MMM d').toUpperCase()}
           </Typography>
           <Typography variant="h4" fontWeight={700} sx={{ mt: 0.75, letterSpacing: '-0.03em' }}>
-            Hello, {company.companyName || 'POSE Aesthetic Clinic'}
+            Hello, {company.companyName || 'Cosmetic Reservation System'}
           </Typography>
           <Typography variant="body2" sx={{ mt: 0.75, color: 'rgba(255,255,255,0.72)' }}>
             {customerMode

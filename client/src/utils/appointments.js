@@ -7,7 +7,7 @@ export function formatBookingNumber(appointment) {
   const id = String(appointment?.id || '').trim();
   if (!id) return '—';
   const compact = id.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
-  return `POSE-${compact.slice(-8) || compact}`;
+  return `CRS-${compact.slice(-8) || compact}`;
 }
 
 /** VIP vs Non-VIP — prefers appointment flag, then linked client profile. */

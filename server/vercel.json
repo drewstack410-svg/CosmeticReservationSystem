@@ -12,12 +12,6 @@
       "dest": "/server.js"
     }
   ],
-  "crons": [
-    {
-      "path": "/api/cron/appointment-reminders",
-      "schedule": "0 * * * *"
-    }
-  ],
   "env": {
     "NODE_ENV": "production",
     "CLIENT_URL": "https://pose-aesthetic-clinic.vercel.app,http://localhost:5173"

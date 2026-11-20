@@ -241,8 +241,8 @@ async function createAppointmentIntent(req, res) {
       amountCentavos,
       metadata,
       description: reservationFee > 0
-        ? `Reservation fee · ${metadata.service || 'POSE Clinic'}`
-        : `Appointment · ${metadata.service || 'POSE Clinic'}`,
+        ? `Reservation fee · ${metadata.service || 'Cosmetic Reservation System'}`
+        : `Appointment · ${metadata.service || 'Cosmetic Reservation System'}`,
       paymentMethodAllowed: ['gcash', 'paymaya', 'qrph'],
     });
 
@@ -513,7 +513,7 @@ async function createPosQrCheckout(req, res) {
     const amountCentavos = paymongo.pesosToCentavos(amountPesos);
     const checkout = await paymongo.createQrPhCheckout({
       amountCentavos,
-      description: `POS · ${String(service || 'POSE Clinic').trim() || 'POSE Clinic'}`,
+      description: `POS · ${String(service || 'Cosmetic Reservation System').trim() || 'Cosmetic Reservation System'}`,
       metadata: {
         checkoutType: 'pos_qr',
         bookedBy: String(req.userId || ''),

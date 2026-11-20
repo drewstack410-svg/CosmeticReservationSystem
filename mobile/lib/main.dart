@@ -54,7 +54,7 @@ class PoseApp extends StatelessWidget {
     return Consumer<ThemeProvider>(
       builder: (context, themeProvider, _) {
         return MaterialApp(
-          title: 'POSE Aesthetic Clinic',
+          title: 'Cosmetic Reservation System',
           navigatorKey: appNavigatorKey,
           debugShowCheckedModeBanner: false,
           theme: themeProvider.themeData,

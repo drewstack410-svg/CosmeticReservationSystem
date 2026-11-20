@@ -10,11 +10,11 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  Divider,
   useScrollTrigger,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
+import ArrowOutward from '@mui/icons-material/ArrowOutward';
 import { useNavigate, useLocation } from 'react-router-dom';
 import PropTypes from 'prop-types';
 import Logo from './Logo';
@@ -26,6 +26,7 @@ import { drawerWidth as responsiveDrawerWidth } from '../theme/responsive';
 import { palette } from '../theme/colors';
 import { useThemePaletteVersion } from '../contexts/ThemePaletteProvider';
 import { useLandingTheme } from '../hooks/useLandingTheme';
+import { displayFont } from '../theme/landing';
 
 const SCROLL_SPY_OFFSET = 120;
 
@@ -46,52 +47,99 @@ function getActiveSectionFromScroll(sectionIds) {
 }
 
 function NavLink({
+  index,
   label,
   path,
   isActive,
   onNavigate,
-  colors,
-  navLinkSx,
-  useLandingPalette,
+  activeColor,
+  textColor,
+  mutedColor,
 }) {
-  const activeColor = useLandingPalette ? palette.navbarTextActive : colors.roseGold;
-  const textColor = useLandingPalette ? palette.navbarText : colors.charcoal;
-
   return (
     <Button
       variant="text"
       disableRipple
       onClick={() => onNavigate(path)}
       sx={{
-        ...navLinkSx,
+        position: 'relative',
+        minWidth: 'auto',
+        borderRadius: 0,
+        px: { md: 1.5, lg: 1.85 },
+        py: 1,
         color: isActive ? activeColor : textColor,
-        fontWeight: isActive ? 600 : 500,
-        borderBottomColor: isActive ? activeColor : 'transparent',
+        bgcolor: 'transparent',
+        background: 'none',
+        boxShadow: 'none',
+        display: 'inline-flex',
+        alignItems: 'baseline',
+        gap: 0.75,
         '&:hover': {
           bgcolor: 'transparent',
           background: 'none',
           color: activeColor,
-          borderBottomColor: activeColor,
+          '& .nav-index': { opacity: 1, color: activeColor },
+        },
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          left: 12,
+          right: 12,
+          bottom: 4,
+          height: 2,
+          bgcolor: activeColor,
+          transform: isActive ? 'scaleX(1)' : 'scaleX(0)',
+          transformOrigin: 'left center',
+          transition: 'transform 0.25s ease',
+        },
+        '&:hover::after': {
+          transform: 'scaleX(1)',
         },
       }}
     >
-      {label}
+      <Box
+        component="span"
+        className="nav-index"
+        sx={{
+          fontFamily: displayFont,
+          fontSize: '0.78rem',
+          lineHeight: 1,
+          color: isActive ? activeColor : mutedColor,
+          opacity: isActive ? 1 : 0.55,
+          transition: 'opacity 0.2s ease, color 0.2s ease',
+        }}
+      >
+        {index}
+      </Box>
+      <Box
+        component="span"
+        sx={{
+          fontSize: '0.72rem',
+          fontWeight: isActive ? 600 : 500,
+          letterSpacing: '0.16em',
+          textTransform: 'uppercase',
+          lineHeight: 1.2,
+        }}
+      >
+        {label}
+      </Box>
     </Button>
   );
 }
 
 NavLink.propTypes = {
+  index: PropTypes.string.isRequired,
   label: PropTypes.string.isRequired,
   path: PropTypes.string.isRequired,
   isActive: PropTypes.bool.isRequired,
   onNavigate: PropTypes.func.isRequired,
-  colors: PropTypes.object.isRequired,
-  navLinkSx: PropTypes.object.isRequired,
-  useLandingPalette: PropTypes.bool,
+  activeColor: PropTypes.string.isRequired,
+  textColor: PropTypes.string.isRequired,
+  mutedColor: PropTypes.string.isRequired,
 };
 
 function AuthNavbar({ overlay = false }) {
-  const { colors, navLinkSx, navCtaSx } = useLandingTheme();
+  const { colors } = useLandingTheme();
   const themePaletteVersion = useThemePaletteVersion();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [activeSection, setActiveSection] = React.useState('');
@@ -99,7 +147,7 @@ function AuthNavbar({ overlay = false }) {
   const location = useLocation();
   const { licenseProfile, loading: licenseLoading } = useLicense();
   const { isCapstone } = useCapstone();
-  const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 24 });
+  const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 16 });
 
   const useLandingPalette = overlay;
 
@@ -152,6 +200,17 @@ function AuthNavbar({ overlay = false }) {
   };
 
   const isElevated = scrolled || !overlay;
+  const onDarkHero = overlay && !scrolled;
+
+  const navTextColor = onDarkHero
+    ? '#f8fafc'
+    : (useLandingPalette ? palette.navbarText : colors.charcoal);
+  const navMutedColor = onDarkHero
+    ? 'rgba(248, 250, 252, 0.72)'
+    : (useLandingPalette ? `${palette.navbarText}99` : colors.muted);
+  const navActiveColor = useLandingPalette ? palette.navbarTextActive : colors.roseGold;
+  const drawerBg = useLandingPalette ? palette.navbarBackground : colors.warmWhite;
+  const drawerBorderColor = useLandingPalette ? palette.navbarBorder : colors.divider;
 
   const shellSx = {
     position: overlay ? 'fixed' : 'sticky',
@@ -159,69 +218,102 @@ function AuthNavbar({ overlay = false }) {
     left: 0,
     right: 0,
     zIndex: (theme) => theme.zIndex.appBar + 1,
-    px: overlay ? 0 : { xs: 1.5, sm: 2, md: 3 },
-    transition: 'top 0.25s ease',
+    px: 0,
+    pt: 0,
+    transition: 'padding 0.3s ease',
   };
 
   const barSx = React.useMemo(() => {
     if (useLandingPalette) {
+      if (onDarkHero) {
+        return {
+          borderRadius: 0,
+          border: 'none',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          bgcolor: 'rgba(11, 13, 23, 0.55)',
+          backdropFilter: 'blur(18px)',
+          WebkitBackdropFilter: 'blur(18px)',
+          color: '#f8fafc',
+          boxShadow: 'none',
+          transition: 'background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease',
+          position: 'relative',
+          overflow: 'hidden',
+          '&::after': {
+            content: '""',
+            position: 'absolute',
+            left: '50%',
+            bottom: 0,
+            width: '40%',
+            height: 2,
+            transform: 'translateX(-50%)',
+            background: `linear-gradient(90deg, transparent, ${palette.navbarTextActive}, transparent)`,
+            opacity: 0.85,
+          },
+        };
+      }
+
       return {
         borderRadius: 0,
-        border: '1px solid',
-        borderColor: palette.navbarBorder,
-        borderLeft: overlay ? 'none' : undefined,
-        borderRight: overlay ? 'none' : undefined,
+        border: 'none',
+        borderBottom: `1px solid ${palette.navbarBorder}`,
         bgcolor: palette.navbarBackground,
-        backdropFilter: 'blur(14px)',
-        WebkitBackdropFilter: 'blur(14px)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
         color: palette.navbarText,
-        boxShadow: 'none',
+        boxShadow: '0 10px 30px rgba(26, 26, 46, 0.06)',
+        transition: 'background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease',
+        position: 'relative',
+        overflow: 'hidden',
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          left: '50%',
+          bottom: 0,
+          width: '40%',
+          height: 2,
+          transform: 'translateX(-50%)',
+          background: `linear-gradient(90deg, transparent, ${palette.navbarTextActive}, transparent)`,
+          opacity: 0.9,
+        },
       };
     }
 
     return {
       borderRadius: 0,
       border: '1px solid',
-      borderColor: isElevated ? colors.divider : 'rgba(255, 255, 255, 0.45)',
-      borderLeft: overlay ? 'none' : undefined,
-      borderRight: overlay ? 'none' : undefined,
-      bgcolor: isElevated ? `${colors.warmWhite}f0` : `${colors.warmWhite}d1`,
-      backdropFilter: 'blur(16px)',
-      WebkitBackdropFilter: 'blur(16px)',
-      boxShadow: isElevated
-        ? '0 12px 40px rgba(44, 40, 37, 0.08)'
-        : '0 4px 24px rgba(44, 40, 37, 0.05)',
-      transition: 'background-color 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease',
+      borderColor: colors.divider,
+      bgcolor: `${colors.warmWhite}f2`,
+      backdropFilter: 'blur(18px)',
+      WebkitBackdropFilter: 'blur(18px)',
+      boxShadow: '0 12px 36px rgba(44, 40, 37, 0.08)',
+      transition: 'background-color 0.3s ease, box-shadow 0.3s ease',
     };
-  }, [useLandingPalette, themePaletteVersion, overlay, isElevated, colors.divider, colors.warmWhite]);
+  }, [
+    useLandingPalette,
+    themePaletteVersion,
+    onDarkHero,
+    colors.divider,
+    colors.warmWhite,
+  ]);
 
-  const navTextColor = useLandingPalette ? palette.navbarText : colors.charcoal;
-  const navMutedColor = useLandingPalette ? palette.navbarText : colors.muted;
-  const navActiveColor = useLandingPalette ? palette.navbarTextActive : colors.roseGold;
-  const drawerBg = useLandingPalette ? palette.navbarBackground : colors.warmWhite;
-  const drawerBorderColor = useLandingPalette ? palette.navbarBorder : colors.divider;
-
-  const drawerLinkSx = (isActive) => ({
-    borderRadius: 0,
-    py: 1.35,
-    borderLeft: '2px solid',
-    borderColor: isActive ? navActiveColor : 'transparent',
-    pl: 2,
+  const ctaSx = {
+    backgroundImage: `linear-gradient(135deg, ${colors.accent || colors.roseGold} 0%, ${colors.roseGoldLight} 100%) !important`,
+    backgroundColor: `${colors.roseGold} !important`,
+    color: `${colors.onInk || '#fff'} !important`,
+    borderRadius: 999,
+    px: { xs: 2, md: 2.5 },
+    py: { xs: 0.9, md: 1 },
+    fontWeight: 600,
+    fontSize: '0.7rem',
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    boxShadow: 'none !important',
+    minWidth: 'auto',
     '&:hover': {
-      bgcolor: useLandingPalette ? `${palette.navbarTextActive}12` : colors.blush,
-      borderColor: navActiveColor,
-      '& .MuiListItemText-primary': { color: navTextColor },
+      filter: 'brightness(1.06)',
+      boxShadow: `0 10px 28px ${colors.roseGold}44 !important`,
     },
-    '&.Mui-selected': {
-      bgcolor: useLandingPalette ? `${palette.navbarTextActive}12` : colors.blush,
-      borderColor: navActiveColor,
-      '& .MuiListItemText-primary': { color: navTextColor, fontWeight: 600 },
-      '&:hover': {
-        bgcolor: useLandingPalette ? `${palette.navbarTextActive}12` : colors.blush,
-        '& .MuiListItemText-primary': { color: navTextColor },
-      },
-    },
-  });
+  };
 
   const drawer = (
     <Box
@@ -237,15 +329,15 @@ function AuthNavbar({ overlay = false }) {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          p: 2.5,
+          px: 2.5,
+          py: 2,
           borderBottom: '1px solid',
           borderColor: drawerBorderColor,
-          bgcolor: drawerBg,
           color: navTextColor,
         }}
       >
         <Logo
-          variant="drawer"
+          variant="nav"
           onClick={() => {
             handleDrawerClose();
             navigate('/');
@@ -262,26 +354,55 @@ function AuthNavbar({ overlay = false }) {
         </IconButton>
       </Box>
 
-      <List sx={{ flexGrow: 1, px: 1.5, py: 2, color: navTextColor }}>
-        {navLinks.map((link) => {
+      <List sx={{ flexGrow: 1, px: 1.5, py: 2.5, color: navTextColor }}>
+        {navLinks.map((link, index) => {
           const isActive = link.sectionId
             ? activeSection === link.sectionId
             : location.pathname === link.path;
+          const indexLabel = String(index + 1).padStart(2, '0');
           return (
-            <ListItem key={link.label} disablePadding sx={{ mb: 0.5 }}>
+            <ListItem key={link.label} disablePadding sx={{ mb: 0.75 }}>
               <ListItemButton
                 onClick={() => handleNavigate(link.path)}
                 selected={isActive}
-                sx={drawerLinkSx(isActive)}
+                sx={{
+                  borderRadius: 1.5,
+                  py: 1.5,
+                  px: 1.75,
+                  gap: 1.5,
+                  border: '1px solid',
+                  borderColor: isActive ? `${navActiveColor}55` : 'transparent',
+                  bgcolor: isActive ? `${navActiveColor}12` : 'transparent',
+                  '&:hover': {
+                    bgcolor: `${navActiveColor}10`,
+                    borderColor: `${navActiveColor}33`,
+                  },
+                  '&.Mui-selected': {
+                    bgcolor: `${navActiveColor}12`,
+                    '&:hover': { bgcolor: `${navActiveColor}14` },
+                  },
+                }}
               >
+                <Box
+                  component="span"
+                  sx={{
+                    fontFamily: displayFont,
+                    fontSize: '1.15rem',
+                    color: navActiveColor,
+                    minWidth: 28,
+                    lineHeight: 1,
+                  }}
+                >
+                  {indexLabel}
+                </Box>
                 <ListItemText
                   primary={link.label}
                   primaryTypographyProps={{
                     fontWeight: isActive ? 600 : 500,
-                    fontSize: '0.9rem',
-                    letterSpacing: '0.06em',
+                    fontSize: '0.82rem',
+                    letterSpacing: '0.14em',
                     textTransform: 'uppercase',
-                    color: isActive ? navTextColor : navMutedColor,
+                    color: navTextColor,
                   }}
                 />
               </ListItemButton>
@@ -290,42 +411,50 @@ function AuthNavbar({ overlay = false }) {
         })}
       </List>
 
-      <Box sx={{ p: 2.5, pt: 0 }}>
-        <Divider sx={{ mb: 2, borderColor: drawerBorderColor }} />
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+      <Box
+        sx={{
+          p: 2.5,
+          pt: 1,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 1.25,
+          borderTop: `1px solid ${drawerBorderColor}`,
+        }}
+      >
+        <Button
+          fullWidth
+          variant="outlined"
+          size="large"
+          onClick={() => handleNavigate('/login')}
+          sx={{
+            borderRadius: 999,
+            borderColor: drawerBorderColor,
+            color: navTextColor,
+            letterSpacing: '0.1em',
+            textTransform: 'uppercase',
+            fontSize: '0.72rem',
+            py: 1.2,
+            '&:hover': {
+              borderColor: navActiveColor,
+              bgcolor: `${navActiveColor}10`,
+            },
+          }}
+        >
+          Login
+        </Button>
+        {!isCapstone && (
           <Button
             fullWidth
-            variant="outlined"
+            variant="contained"
+            disableElevation
             size="large"
-            onClick={() => handleNavigate('/login')}
-            sx={{
-              borderRadius: 0,
-              borderColor: drawerBorderColor,
-              color: navTextColor,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              fontSize: '0.75rem',
-              '&:hover': {
-                borderColor: navActiveColor,
-                bgcolor: useLandingPalette ? `${palette.navbarTextActive}12` : colors.blush,
-              },
-            }}
+            endIcon={<ArrowOutward sx={{ fontSize: 16 }} />}
+            onClick={() => handleNavigate('/signup')}
+            sx={{ ...ctaSx, width: '100%', py: 1.25 }}
           >
-            Login
+            Sign Up
           </Button>
-          {!isCapstone && (
-            <Button
-              fullWidth
-              variant="contained"
-              disableElevation
-              size="large"
-              onClick={() => handleNavigate('/signup')}
-              sx={{ ...navCtaSx, width: '100%' }}
-            >
-              Sign Up
-            </Button>
-          )}
-        </Box>
+        )}
       </Box>
     </Box>
   );
@@ -333,72 +462,98 @@ function AuthNavbar({ overlay = false }) {
   const toolbar = (
     <Toolbar
       sx={{
-        minHeight: { xs: 56, sm: 64, md: 72 },
-        px: { xs: 2, sm: 3, md: 4 },
-        gap: 1,
+        minHeight: {
+          xs: 58,
+          sm: isElevated ? 64 : 70,
+          md: isElevated ? 68 : 76,
+        },
+        px: { xs: 2, sm: 2.5, md: 3.5 },
         color: navTextColor,
+        transition: 'min-height 0.3s ease',
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: '1fr auto',
+          md: '1fr auto 1fr',
+        },
+        alignItems: 'center',
+        columnGap: { xs: 1, md: 2 },
       }}
     >
-      <Box sx={{ display: { xs: 'none', md: 'flex' }, mr: 1 }}>
-        <Logo variant="nav" sx={{ color: 'inherit' }} />
-      </Box>
-
-      <IconButton
-        aria-label="Open menu"
-        onClick={handleDrawerToggle}
-        sx={{
-          display: { xs: 'flex', md: 'none' },
-          mr: 0.5,
-          color: 'inherit',
-        }}
-      >
-        <MenuIcon />
-      </IconButton>
-
-      <Box sx={{ display: { xs: 'flex', md: 'none' }, flexGrow: 1 }}>
-        <Logo variant="nav" sx={{ color: 'inherit' }} />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', minWidth: 0 }}>
+        <Box sx={{ display: { xs: 'none', md: 'flex' } }}>
+          <Logo variant="nav" sx={{ color: 'inherit' }} />
+        </Box>
+        <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+          <IconButton
+            aria-label="Open menu"
+            onClick={handleDrawerToggle}
+            sx={{ color: 'inherit', ml: -0.75 }}
+          >
+            <MenuIcon />
+          </IconButton>
+          <Logo variant="nav" sx={{ color: 'inherit' }} />
+        </Box>
       </Box>
 
       <Box
         sx={{
-          flexGrow: 1,
           display: { xs: 'none', md: 'flex' },
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 0.25,
         }}
       >
-        {navLinks.map((link) => {
-          const isActive = link.sectionId
-            ? activeSection === link.sectionId
-            : location.pathname === link.path;
-          return (
-            <NavLink
-              key={link.label}
-              label={link.label}
-              path={link.path}
-              isActive={isActive}
-              onNavigate={handleNavigate}
-              colors={colors}
-              navLinkSx={navLinkSx}
-              useLandingPalette={useLandingPalette}
-            />
-          );
-        })}
+        <Box
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 0.25,
+          }}
+        >
+          {navLinks.map((link, index) => {
+            const isActive = link.sectionId
+              ? activeSection === link.sectionId
+              : location.pathname === link.path;
+            return (
+              <NavLink
+                key={link.label}
+                index={String(index + 1).padStart(2, '0')}
+                label={link.label}
+                path={link.path}
+                isActive={isActive}
+                onNavigate={handleNavigate}
+                activeColor={navActiveColor}
+                textColor={navTextColor}
+                mutedColor={navMutedColor}
+              />
+            );
+          })}
+        </Box>
       </Box>
 
-      <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 1.25 }}>
+      <Box
+        sx={{
+          display: { xs: 'none', md: 'flex' },
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 1.5,
+        }}
+      >
         <Button
           variant="text"
           disableRipple
           onClick={() => navigate('/login')}
           sx={{
-            ...navLinkSx,
+            minWidth: 'auto',
+            px: 1,
             color: navMutedColor,
-            borderBottom: '2px solid transparent',
+            fontSize: '0.72rem',
+            fontWeight: 500,
+            letterSpacing: '0.14em',
+            textTransform: 'uppercase',
+            borderRadius: 0,
             '&:hover': {
               bgcolor: 'transparent',
-              background: 'none',
               color: navTextColor,
             },
           }}
@@ -409,8 +564,22 @@ function AuthNavbar({ overlay = false }) {
           <Button
             variant="contained"
             disableElevation
+            endIcon={<ArrowOutward sx={{ fontSize: 15 }} />}
             onClick={() => navigate('/signup')}
-            sx={navCtaSx}
+            sx={ctaSx}
+          >
+            Sign Up
+          </Button>
+        )}
+      </Box>
+
+      <Box sx={{ display: { xs: 'flex', md: 'none' }, justifyContent: 'flex-end' }}>
+        {!isCapstone && (
+          <Button
+            variant="contained"
+            disableElevation
+            onClick={() => navigate('/signup')}
+            sx={{ ...ctaSx, px: 1.75 }}
           >
             Sign Up
           </Button>
@@ -435,7 +604,7 @@ function AuthNavbar({ overlay = false }) {
 
       <Drawer
         variant="temporary"
-        anchor="left"
+        anchor="right"
         open={mobileOpen}
         onClose={handleDrawerClose}
         ModalProps={{ keepMounted: true }}
@@ -444,8 +613,7 @@ function AuthNavbar({ overlay = false }) {
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
             width: responsiveDrawerWidth,
-            borderTopRightRadius: 0,
-            borderBottomRightRadius: 0,
+            borderRadius: 0,
             bgcolor: drawerBg,
           },
         }}

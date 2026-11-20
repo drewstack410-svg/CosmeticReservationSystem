@@ -5,23 +5,23 @@ import { stripHtml } from '../utils/richText';
 
 const defaultOurStory = `Tell your story here.
 
-• How did your laundry business start?
-• What problem were you trying to solve?
-• What makes your shop different today?
+• How did your clinic begin?
+• What client needs inspired you?
+• What makes your care approach different today?
 
 Use separate paragraphs for each part. The first lines appear as a preview on your landing page; the full story opens when visitors click "View More".`;
 
 const defaultMission = `Write your mission statement.
 
-Explain what your company does every day, who you serve, and the value you bring to customers and staff.
+Explain what your clinic does every day, who you serve, and the value you bring to every visit.
 
-Example: "To provide reliable laundry service with clear updates from drop-off to pickup."`;
+Example: "To deliver personalized aesthetic care in a calm space where every client feels confident and cared for."`;
 
 const defaultVision = `Write your vision.
 
-Describe the future you are working toward — how you want your business, team, and community to grow over time.
+Describe the future you are working toward — how you want your clinic, team, and community to grow over time.
 
-Example: "To be the most trusted laundry service in our area, known for speed, care, and consistency."`;
+Example: "To be the most trusted cosmetic reservation destination in our area, known for artistry, safety, and consistency."`;
 
 /**
  * Default company profile — used when nothing is saved in Firestore (theme/profile).
@@ -33,16 +33,15 @@ export const defaultCompany = {
   mission: defaultMission,
   vision: defaultVision,
   logoSrc: brand.logo.src,
-  logoAlt: `${brand.name} logo`,
+  logoAlt: brand.logo.alt,
   showWordmark: brand.showWordmark,
   email: 'sample@example.com',
   phone: '+1 (000) 000-0000',
   address: '123 Sample Street',
   city: 'Sample City, ST 00000',
   hours: 'Mon – Sat: 9:00 AM – 5:00 PM',
-  mapEmbedUrl:
-    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3799.748844298097!2d120.94788251059106!3d14.652397485781089!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3397b5dff4cd64cd%3A0xe711d89e2266d192!2sPose%20Beauty%20Lounge!5e1!3m2!1sen!2sph!4v1792797736853!5m2!1sen!2sph',
-  directionsUrl: 'https://www.google.com/maps/place/Pose+Beauty+Lounge/@14.6523975,120.9504628,17z',
+  mapEmbedUrl: '',
+  directionsUrl: '',
   facebookUrl: '',
   twitterUrl: '',
   tiktokUrl: '',

@@ -24,11 +24,7 @@ const paymentRoutes = require('./routes/payments');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
-const cronRoutes = require('./routes/cronRoutes');
 const { handlePaymongoWebhook } = require('./controllers/paymentController');
-const {
-  runAppointmentReminders,
-} = require('./services/appointmentReminderService');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -117,7 +113,6 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/chats', chatRoutes);
-app.use('/api/cron', cronRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -137,22 +132,6 @@ if (!process.env.VERCEL) {
     } catch (err) {
       console.error('Firebase Admin: not initialized —', err.message);
     }
-
-    // Local stand-in for Vercel Cron: check every 15 minutes.
-    const REMINDER_INTERVAL_MS = 15 * 60 * 1000;
-    const runLocalReminders = () => {
-      runAppointmentReminders()
-        .then((result) => {
-          if (result.sent > 0 || result.failed > 0) {
-            console.log('Appointment reminders:', result);
-          }
-        })
-        .catch((err) => {
-          console.warn('Appointment reminder sweep failed:', err.message);
-        });
-    };
-    setTimeout(runLocalReminders, 20_000);
-    setInterval(runLocalReminders, REMINDER_INTERVAL_MS);
   });
 }
 

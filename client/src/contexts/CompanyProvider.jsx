@@ -21,7 +21,11 @@ function sanitizeCompanyProfile(profile) {
   };
 
   const name = merged.companyName?.trim();
-  if (!name || name.toLowerCase() === 'your app name') {
+  if (
+    !name
+    || name.toLowerCase() === 'your app name'
+    || name.toLowerCase() === 'pose aesthetic clinic'
+  ) {
     merged.companyName = brand.name;
   }
 
@@ -31,8 +35,18 @@ function sanitizeCompanyProfile(profile) {
   }
 
   const logoAlt = merged.logoAlt?.trim();
-  if (!logoAlt || logoAlt.toLowerCase() === 'app logo placeholder') {
-    merged.logoAlt = `${brand.name} logo`;
+  if (
+    !logoAlt
+    || logoAlt.toLowerCase() === 'app logo placeholder'
+    || logoAlt.toLowerCase().includes('pose aesthetic clinic')
+    || logoAlt.toLowerCase().endsWith(' avatar')
+  ) {
+    merged.logoAlt = brand.logo.alt;
+  }
+
+  const logoSrc = merged.logoSrc?.trim();
+  if (!logoSrc || logoSrc === '/logo.svg') {
+    merged.logoSrc = brand.logo.src;
   }
 
   merged.landing = normalizeLandingContent(merged.landing, merged.companyName);
