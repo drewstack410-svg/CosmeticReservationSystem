@@ -1,5 +1,4 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { app } from '../config/firebase';
+import { uploadPublicFile } from './storageUpload';
 
 const MAX_ATTACHMENT_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = [
@@ -9,21 +8,6 @@ const ALLOWED_TYPES = [
   'image/webp',
   'application/pdf',
 ];
-
-export function getAttachmentExtension(file) {
-  const fromName = file.name?.split('.').pop()?.toLowerCase();
-  if (fromName && ['png', 'jpg', 'jpeg', 'webp', 'pdf'].includes(fromName)) {
-    return fromName === 'jpeg' ? 'jpg' : fromName;
-  }
-  const map = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/webp': 'webp',
-    'application/pdf': 'pdf',
-  };
-  return map[file.type] || 'bin';
-}
 
 export function validateHealthAttachmentFile(file) {
   if (!file) return 'No file selected';
@@ -52,17 +36,9 @@ export async function uploadHealthAttachment(file, userId) {
     throw new Error(validationError);
   }
 
-  const storage = getStorage(app);
   const safeName = String(file.name || 'attachment').replace(/[^\w.\-]+/g, '_');
   const path = `users/${userId}/health-attachments/${Date.now()}_${safeName}`;
-  const storageRef = ref(storage, path);
-
-  await uploadBytes(storageRef, file, {
-    contentType: file.type,
-    cacheControl: 'public,max-age=31536000',
-  });
-
-  const url = await getDownloadURL(storageRef);
+  const url = await uploadPublicFile(file, path);
 
   return {
     id: `attachment-${Date.now()}`,

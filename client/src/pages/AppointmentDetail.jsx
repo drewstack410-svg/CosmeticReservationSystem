@@ -12,14 +12,14 @@ import { fetchAppointment, updateAppointment } from '../api/appointments';
 import { canApproveReservations } from '../api/roles';
 import { fetchServicesForAdmin } from '../api/services';
 import { fetchUsers } from '../api/users';
-import AppointmentDetailPanel from '../components/appointments/AppointmentDetailPanel';
-import AppointmentDetailSkeleton from '../components/appointments/AppointmentDetailSkeleton';
-import RescheduleAppointmentDialog from '../components/appointments/RescheduleAppointmentDialog';
+import AppointmentDetailPanel from '../components/panels/AppointmentDetailPanel';
+import AppointmentDetailSkeleton from '../components/skeletons/AppointmentDetailSkeleton';
+import RescheduleAppointmentDialog from '../components/dialogs/RescheduleAppointmentDialog';
 import { usePermissions } from '../contexts/PermissionsContext';
 import { palette } from '../theme/colors';
 import { findServiceByAppointmentName } from '../utils/appointments';
 import { appointmentStatusLabel } from '../utils/appointmentStatus';
-import RateUsCard from '../components/appointments/RateUsCard';
+import RateUsCard from '../components/cards/RateUsCard';
 import { isCustomerRole } from '../api/roles';
 
 function AppointmentDetailPage() {

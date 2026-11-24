@@ -43,9 +43,9 @@ import {
 import { fetchUser } from '../api/users';
 import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../contexts/PermissionsContext';
-import DeleteRoleDialog from '../components/roles/DeleteRoleDialog';
-import AccessSkeleton from '../components/roles/AccessSkeleton';
-import RoleFormDialog from '../components/roles/RoleFormDialog';
+import DeleteRoleDialog from '../components/dialogs/DeleteRoleDialog';
+import AccessSkeleton from '../components/skeletons/AccessSkeleton';
+import RoleFormDialog from '../components/dialogs/RoleFormDialog';
 import { palette } from '../theme/colors';
 
 const PERMISSION_ICONS = {

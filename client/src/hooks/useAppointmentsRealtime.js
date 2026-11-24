@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { fetchAppointments } from '../api/appointments';
-import { db } from '../config/firebase';
+import { db } from '../config/firebaseDb';
 import { serializeFirestoreAppointment, sortAppointments } from '../utils/appointments';
 import { useRealtimeReload } from './useRealtimeReload';
 

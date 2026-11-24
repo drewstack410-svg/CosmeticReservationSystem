@@ -16,9 +16,9 @@ import {
   unarchiveUser,
 } from '../api/users';
 import { useAuth } from '../contexts/AuthContext';
-import BulkDeleteDialog from '../components/common/BulkDeleteDialog';
-import StaffDetailPanel from '../components/users/StaffDetailPanel';
-import StaffProfileSkeleton from '../components/users/StaffProfileSkeleton';
+import BulkDeleteDialog from '../components/dialogs/BulkDeleteDialog';
+import StaffDetailPanel from '../components/panels/StaffDetailPanel';
+import StaffProfileSkeleton from '../components/skeletons/StaffProfileSkeleton';
 
 function StaffProfile() {
   const navigate = useNavigate();

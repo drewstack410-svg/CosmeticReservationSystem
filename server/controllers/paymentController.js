@@ -655,7 +655,12 @@ async function handlePaymongoWebhook(req, res) {
     return res.status(400).send('Invalid webhook body');
   }
 
-  if (secret && !verifyPaymongoSignature(rawBody.toString('utf8'), signature, secret)) {
+  if (!secret) {
+    console.error('PayMongo webhook rejected: PAYMONGO_WEBHOOK_SECRET is not set');
+    return res.status(503).send('Webhook is not configured');
+  }
+
+  if (!verifyPaymongoSignature(rawBody.toString('utf8'), signature, secret)) {
     return res.status(401).send('Invalid signature');
   }
 

@@ -1,5 +1,4 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { app } from '../config/firebase';
+import { uploadPublicFile } from './storageUpload';
 
 const MAX_LOGO_SIZE_BYTES = 2 * 1024 * 1024;
 const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp', 'image/svg+xml'];
@@ -42,15 +41,5 @@ export async function uploadCompanyLogo(file, userId = 'default') {
     throw new Error(validationError);
   }
 
-  const storage = getStorage(app);
-  const ext = getExtension(file);
-  const path = `company/${userId}/logo.${ext}`;
-  const storageRef = ref(storage, path);
-
-  await uploadBytes(storageRef, file, {
-    contentType: file.type,
-    cacheControl: 'public,max-age=31536000',
-  });
-
-  return getDownloadURL(storageRef);
+  return uploadPublicFile(file, `company/${userId}/logo.${getExtension(file)}`);
 }

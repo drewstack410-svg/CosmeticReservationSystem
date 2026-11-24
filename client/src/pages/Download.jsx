@@ -12,9 +12,9 @@ import {
   Android,
   Download as DownloadIcon,
 } from '@mui/icons-material';
-import AuthNavbar from '../components/AuthNavbar';
-import Footer from '../components/Footer';
-import HeroSlider from '../components/HeroSlider';
+import AuthNavbar from '../components/navigation/AuthNavbar';
+import Footer from '../components/navigation/Footer';
+import HeroSlider from '../components/sliders/HeroSlider';
 import { useCompany } from '../contexts/CompanyProvider';
 import { useLandingTheme } from '../hooks/useLandingTheme';
 import { brand } from '../theme/brand';

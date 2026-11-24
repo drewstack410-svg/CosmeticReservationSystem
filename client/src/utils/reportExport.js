@@ -1,7 +1,23 @@
-import * as XLSX from 'xlsx';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { appointmentReceipt } from './appointments';
+
+let excelModulePromise;
+let pdfModulePromise;
+
+function loadExcel() {
+  excelModulePromise ??= import('xlsx').then((mod) => (mod.default?.utils ? mod.default : mod));
+  return excelModulePromise;
+}
+
+function loadPdf() {
+  pdfModulePromise ??= Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]).then(([pdfModule, tableModule]) => ({
+    jsPDF: pdfModule.default,
+    autoTable: tableModule.default,
+  }));
+  return pdfModulePromise;
+}
 
 function pad2(n) {
   return String(n).padStart(2, '0');
@@ -29,7 +45,8 @@ function sanitizeFilename(name) {
 /**
  * @param {{ filename: string, sheets: Array<{ name: string, headers: string[], rows: string[][] }> }} options
  */
-export function downloadExcelReport({ filename, sheets }) {
+export async function downloadExcelReport({ filename, sheets }) {
+  const XLSX = await loadExcel();
   const wb = XLSX.utils.book_new();
   for (const sheet of sheets) {
     const safeName = String(sheet.name || 'Sheet').slice(0, 31);
@@ -43,7 +60,8 @@ export function downloadExcelReport({ filename, sheets }) {
 /**
  * @param {{ filename: string, title: string, subtitle?: string, sections: Array<{ heading: string, headers: string[], rows: string[][] }> }} options
  */
-export function downloadPdfReport({ filename, title, subtitle, sections }) {
+export async function downloadPdfReport({ filename, title, subtitle, sections }) {
+  const { jsPDF, autoTable } = await loadPdf();
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   let y = 14;
@@ -85,11 +103,11 @@ export function downloadPdfReport({ filename, title, subtitle, sections }) {
 }
 
 export function exportReportExcel(report) {
-  downloadExcelReport({ filename: report.filename, sheets: report.excelSheets });
+  return downloadExcelReport({ filename: report.filename, sheets: report.excelSheets });
 }
 
 export function exportReportPdf(report) {
-  downloadPdfReport({
+  return downloadPdfReport({
     filename: report.filename,
     title: report.title,
     subtitle: report.subtitle,
@@ -126,7 +144,7 @@ export function exportClinicAnalyticsPdf(report) {
   const monthlyTrend = report.monthlyTrend || [];
   const contributionSeries = report.contributionSeries || [];
 
-  downloadPdfReport({
+  return downloadPdfReport({
     filename: `pose_analytics_${sanitizeFilename(report.rangeLabel)}_${reportTimestamp()}`,
     title: 'Cosmetic Reservation System · Analytics',
     subtitle: `${report.rangeLabel || 'Selected month'} · Generated ${new Date().toLocaleString()}`,

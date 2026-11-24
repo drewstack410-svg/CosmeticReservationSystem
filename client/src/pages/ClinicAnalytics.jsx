@@ -26,7 +26,7 @@ import {
   ShareChart,
   TrendBars,
   VerticalBars,
-} from '../components/analytics/AnalyticsCharts';
+} from '../components/charts/AnalyticsCharts';
 import { chartColor } from '../utils/clinicAnalytics';
 import { palette } from '../theme/colors';
 
@@ -80,6 +80,7 @@ function ClinicAnalytics() {
   const [monthCursor, setMonthCursor] = useState(() => startOfMonth(new Date()));
   const [users, setUsers] = useState([]);
   const [usersLoading, setUsersLoading] = useState(true);
+  const [exportError, setExportError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -134,7 +135,12 @@ function ClinicAnalytics() {
           <Button
             variant="contained"
             startIcon={<PrintOutlinedIcon />}
-            onClick={() => exportClinicAnalyticsPdf(report)}
+            onClick={() => {
+              setExportError('');
+              exportClinicAnalyticsPdf(report).catch((err) => {
+                setExportError(err.message || 'Failed to export PDF');
+              });
+            }}
             disabled={busy}
             sx={{ borderRadius: 2 }}
           >
@@ -173,9 +179,9 @@ function ClinicAnalytics() {
         </Stack>
       </Stack>
 
-      {error ? (
+      {error || exportError ? (
         <Alert severity="error" sx={{ mb: 2 }}>
-          {error}
+          {error || exportError}
         </Alert>
       ) : null}
 

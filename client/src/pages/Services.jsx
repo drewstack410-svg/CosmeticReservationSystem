@@ -44,10 +44,10 @@ import {
 } from '../api/services';
 import { fetchServiceTypes } from '../api/serviceTypes';
 import { uploadServiceImage } from '../services/serviceImageUpload';
-import BulkPromoDialog from '../components/services/BulkPromoDialog';
-import ServiceFormDialog from '../components/services/ServiceFormDialog';
-import ServiceTypesDialog from '../components/services/ServiceTypesDialog';
-import ServicesSkeleton from '../components/services/ServicesSkeleton';
+import BulkPromoDialog from '../components/dialogs/BulkPromoDialog';
+import ServiceFormDialog from '../components/dialogs/ServiceFormDialog';
+import ServiceTypesDialog from '../components/dialogs/ServiceTypesDialog';
+import ServicesSkeleton from '../components/skeletons/ServicesSkeleton';
 import { palette } from '../theme/colors';
 import { useLicense } from '../contexts/LicenseContext';
 import { useCapstone } from '../config/capstone';

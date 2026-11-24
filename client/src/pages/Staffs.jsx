@@ -40,12 +40,12 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLicense } from '../contexts/LicenseContext';
 import { useCapstone } from '../config/capstone';
 import { getStaffAccountsLimit } from '../api/license';
-import BulkDeleteDialog from '../components/common/BulkDeleteDialog';
-import ResponsiveTableCards from '../components/common/ResponsiveTableCards';
-import StaffCard from '../components/users/StaffCard';
-import StaffsSkeleton from '../components/users/StaffsSkeleton';
-import UserFormDialog from '../components/users/UserFormDialog';
-import DoctorAvailabilityDialog from '../components/users/DoctorAvailabilityDialog';
+import BulkDeleteDialog from '../components/dialogs/BulkDeleteDialog';
+import ResponsiveTableCards from '../components/cards/ResponsiveTableCards';
+import StaffCard from '../components/cards/StaffCard';
+import StaffsSkeleton from '../components/skeletons/StaffsSkeleton';
+import UserFormDialog from '../components/dialogs/UserFormDialog';
+import DoctorAvailabilityDialog from '../components/dialogs/DoctorAvailabilityDialog';
 import { palette } from '../theme/colors';
 
 function Staffs() {

@@ -1,6 +1,5 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { app } from '../config/firebase';
 import { getExtension, validateLogoFile } from './logoUpload';
+import { uploadPublicFile } from './storageUpload';
 
 /**
  * Upload a slide background image to Firebase Storage.
@@ -21,18 +20,9 @@ export async function uploadSlideImage(file, userId = 'default', {
     throw new Error(validationError);
   }
 
-  const storage = getStorage(app);
-  const ext = getExtension(file);
   const orientationPrefix = orientation === 'portrait' ? 'portrait-' : '';
-  const path = `company/${userId}/${collection}-${orientationPrefix}slide-${slideIndex + 1}.${ext}`;
-  const storageRef = ref(storage, path);
-
-  await uploadBytes(storageRef, file, {
-    contentType: file.type,
-    cacheControl: 'public,max-age=31536000',
-  });
-
-  return getDownloadURL(storageRef);
+  const path = `company/${userId}/${collection}-${orientationPrefix}slide-${slideIndex + 1}.${getExtension(file)}`;
+  return uploadPublicFile(file, path);
 }
 
 /** @deprecated Use uploadSlideImage */

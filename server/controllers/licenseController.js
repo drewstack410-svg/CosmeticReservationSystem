@@ -6,6 +6,7 @@
  * @see LICENSE_QR_INTEGRATION.md
  */
 
+const crypto = require('crypto');
 const userModel = require('../models/user');
 const subscriptionLicenseModel = require('../models/subscriptionLicense');
 const licenseService = require('../services/licenseService');
@@ -169,8 +170,22 @@ async function refresh(req, res) {
 /**
  * POST /hooks/drewstack  (also /api/hooks/drewstack)
  */
+function drewstackWebhookAuthorized(req) {
+  const secret = String(process.env.DREWSTACK_WEBHOOK_SECRET || '').trim();
+  if (!secret) return true;
+  const provided = String(req.headers['x-drewstack-webhook-secret'] || '').trim();
+  const providedBuffer = Buffer.from(provided);
+  const secretBuffer = Buffer.from(secret);
+  return providedBuffer.length === secretBuffer.length
+    && crypto.timingSafeEqual(providedBuffer, secretBuffer);
+}
+
 async function handleDrewstackWebhook(req, res) {
   try {
+    if (!drewstackWebhookAuthorized(req)) {
+      return res.status(401).json({ ok: false, message: 'Invalid webhook secret' });
+    }
+
     const body = req.body || {};
     const event = String(body.event || '').trim().toLowerCase();
     const subscription = body.subscription && typeof body.subscription === 'object'

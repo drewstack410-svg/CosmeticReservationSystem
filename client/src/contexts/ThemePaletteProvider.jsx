@@ -9,7 +9,7 @@ import {
 import PropTypes from 'prop-types';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
-import { createAppTheme, syncThemePalette } from '../theme';
+import { createAppTheme, syncThemePalette } from '../theme/index';
 import { fetchTheme } from '../api/theme';
 
 const ThemeReadyContext = createContext(false);

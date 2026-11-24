@@ -19,6 +19,8 @@ const {
 } = require('../utils/appointmentStatus');
 const {
   assertDoctorSlotAvailable,
+  stampAppointmentReferences,
+  backfillAppointmentReferences,
 } = require('../services/appointmentPaymentFulfillment');
 const {
   occupiesSlot,
@@ -88,9 +90,11 @@ function serializeAppointment(doc) {
     id: doc.id,
     bookingNumber: String(data.bookingNumber || '').trim(),
     doctor: data.doctor || '',
+    doctorId: String(data.doctorId || '').trim(),
     date: data.date || '',
     timeSlot: data.timeSlot || '',
     service: data.service || '',
+    serviceIds: Array.isArray(data.serviceIds) ? data.serviceIds.filter(Boolean) : [],
     email: data.email || '',
     name: data.name || '',
     phone: data.phone || '',
@@ -171,6 +175,9 @@ function sortAppointments(items) {
 
 async function listAppointments(req, res) {
   try {
+    await backfillAppointmentReferences().catch((error) => {
+      console.warn('Appointment link backfill skipped:', error.message);
+    });
     const role = String(req.userProfile?.role || '').toLowerCase();
     const isCustomer = !role || role === 'customer';
 
@@ -382,14 +389,21 @@ async function updateAppointment(req, res) {
           error: err.message || 'Specialist is unavailable for this schedule',
         });
       }
+      const linkedDoctor = await stampAppointmentReferences({
+        doctor: nextDoctor,
+        date: checkDate,
+        timeSlot: checkSlot,
+      });
       const sameTime = await appointmentsCollection()
-        .where('doctor', '==', nextDoctor)
         .where('date', '==', checkDate)
-        .where('timeSlot', '==', checkSlot)
         .get();
-      const doctorConflict = sameTime.docs.find(
-        (doc) => doc.id !== id && occupiesSlot(doc.data()),
-      );
+      const doctorConflict = sameTime.docs.find((doc) => {
+        if (doc.id === id || !occupiesSlot(doc.data())) return false;
+        const data = doc.data() || {};
+        if (String(data.timeSlot || '').trim() !== checkSlot) return false;
+        if (linkedDoctor.doctorId && data.doctorId) return data.doctorId === linkedDoctor.doctorId;
+        return String(data.doctor || '').trim().toLowerCase() === nextDoctor.toLowerCase();
+      });
       if (doctorConflict) {
         return res.status(409).json({
           success: false,
@@ -397,8 +411,9 @@ async function updateAppointment(req, res) {
         });
       }
       const previousDoctor = String(existingData.doctor || '').trim();
-      updates.doctor = nextDoctor;
-      doctorAssigned = nextDoctor !== previousDoctor;
+      updates.doctor = linkedDoctor.doctor || nextDoctor;
+      updates.doctorId = linkedDoctor.doctorId || FieldValue.delete();
+      doctorAssigned = updates.doctor !== previousDoctor;
     }
 
     if (req.body?.adminRemark != null) {

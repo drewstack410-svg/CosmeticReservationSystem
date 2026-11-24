@@ -18,8 +18,8 @@ import { useCapstone } from '../config/capstone';
 import { fetchUser } from '../api/users';
 import { isCustomerRole } from '../api/roles';
 import { loginValidationSchema } from '../utils/validation';
-import ForgotPasswordDialog from '../components/ForgotPasswordDialog';
-import PasswordField from '../components/common/PasswordField';
+import ForgotPasswordDialog from '../components/dialogs/ForgotPasswordDialog';
+import PasswordField from '../components/fields/PasswordField';
 import { useLandingTheme } from '../hooks/useLandingTheme';
 
 const FIREBASE_ERROR_MESSAGES = {

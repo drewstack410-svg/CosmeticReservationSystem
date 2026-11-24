@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { fetchChatThreads } from '../api/chats';
-import { db } from '../config/firebase';
+import { db } from '../config/firebaseDb';
 import { useRealtimeReload } from './useRealtimeReload';
 
 function serializeTimestamp(value) {

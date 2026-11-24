@@ -38,9 +38,13 @@ async function loadRatingTotalsByServiceName() {
     const rating = Number(data.rating);
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return;
 
-    parseServiceNames(data.service).forEach((name) => {
-      const key = normalizeName(name);
-      if (!key) return;
+    const serviceIds = Array.isArray(data.serviceIds)
+      ? data.serviceIds.map((id) => String(id || '').trim()).filter(Boolean)
+      : [];
+    const keys = serviceIds.length > 0
+      ? serviceIds.map((id) => `id:${id}`)
+      : parseServiceNames(data.service).map((name) => `name:${normalizeName(name)}`).filter((key) => key !== 'name:');
+    keys.forEach((key) => {
       const current = totals.get(key) || { sum: 0, count: 0 };
       current.sum += rating;
       current.count += 1;
@@ -51,8 +55,10 @@ async function loadRatingTotalsByServiceName() {
   return totals;
 }
 
-function statsForName(totals, name) {
-  const entry = totals.get(normalizeName(name));
+function statsForService(totals, service) {
+  const byId = totals.get(`id:${String(service?.id || '').trim()}`);
+  const byName = totals.get(`name:${normalizeName(service?.name)}`);
+  const entry = byId?.count ? byId : byName;
   if (!entry || entry.count <= 0) {
     return { averageRating: 0, ratingCount: 0 };
   }
@@ -70,7 +76,7 @@ async function attachServiceRatings(services) {
   const totals = await loadRatingTotalsByServiceName();
   return list.map((service) => ({
     ...service,
-    ...statsForName(totals, service.name),
+    ...statsForService(totals, service),
   }));
 }
 
@@ -92,7 +98,7 @@ async function persistServiceRatings(serviceNames = []) {
     if (!name) return;
     if (wanted.size > 0 && !wanted.has(normalizeName(name))) return;
 
-    const stats = statsForName(totals, name);
+    const stats = statsForService(totals, { id: doc.id, name });
     writes.push(
       doc.ref.set(
         {

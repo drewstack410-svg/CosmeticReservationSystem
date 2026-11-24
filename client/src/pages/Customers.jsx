@@ -31,11 +31,11 @@ import {
   updateUser,
 } from '../api/users';
 import { uploadUserPhoto } from '../services/userPhotoUpload';
-import BulkDeleteDialog from '../components/common/BulkDeleteDialog';
-import ResponsiveTableCards from '../components/common/ResponsiveTableCards';
-import CustomerCard from '../components/customers/CustomerCard';
-import CustomersSkeleton from '../components/customers/CustomersSkeleton';
-import UserFormDialog from '../components/users/UserFormDialog';
+import BulkDeleteDialog from '../components/dialogs/BulkDeleteDialog';
+import ResponsiveTableCards from '../components/cards/ResponsiveTableCards';
+import CustomerCard from '../components/cards/CustomerCard';
+import CustomersSkeleton from '../components/skeletons/CustomersSkeleton';
+import UserFormDialog from '../components/dialogs/UserFormDialog';
 import {
   CUSTOMER_SORT_OPTIONS,
   filterAndSortCustomers,

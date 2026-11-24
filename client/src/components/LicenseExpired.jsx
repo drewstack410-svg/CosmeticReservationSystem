@@ -10,7 +10,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import {
   formatLicenseExpiredOn,
 } from '../api/license';
-import NewSystemButton from './NewSystemButton';
+import NewSystemButton from './buttons/NewSystemButton';
 
 function DetailRow({ label, value }) {
   if (!value) return null;

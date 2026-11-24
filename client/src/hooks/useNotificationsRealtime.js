@@ -5,7 +5,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../api/notifications';
-import { db } from '../config/firebase';
+import { db } from '../config/firebaseDb';
 import { isCustomerRole } from '../api/roles';
 import { useRealtimeReload } from './useRealtimeReload';
 

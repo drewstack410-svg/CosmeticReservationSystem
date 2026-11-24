@@ -25,10 +25,10 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { updateAppointment } from '../api/appointments';
 import { canApproveReservations } from '../api/roles';
-import ResponsiveTableCards from '../components/common/ResponsiveTableCards';
-import AppointmentsSkeleton from '../components/appointments/AppointmentsSkeleton';
-import RescheduleAppointmentDialog from '../components/appointments/RescheduleAppointmentDialog';
-import ReportExportButtons from '../components/ReportExportButtons';
+import ResponsiveTableCards from '../components/cards/ResponsiveTableCards';
+import AppointmentsSkeleton from '../components/skeletons/AppointmentsSkeleton';
+import RescheduleAppointmentDialog from '../components/dialogs/RescheduleAppointmentDialog';
+import ReportExportButtons from '../components/buttons/ReportExportButtons';
 import { useAppointmentsRealtime } from '../hooks/useAppointmentsRealtime';
 import { usePermissions } from '../contexts/PermissionsContext';
 import { palette } from '../theme/colors';
@@ -174,25 +174,31 @@ function AppointmentsPage() {
     setPaymentFilter('all');
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     setExporting(true);
+    setActionError('');
     try {
-      exportReportExcel(buildAppointmentsReport({
+      await exportReportExcel(buildAppointmentsReport({
         appointments: filteredAppointments,
         filterLabel: exportFilterLabel,
       }));
+    } catch (err) {
+      setActionError(err.message || 'Failed to export Excel');
     } finally {
       setExporting(false);
     }
   };
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     setExporting(true);
+    setActionError('');
     try {
-      exportReportPdf(buildAppointmentsReport({
+      await exportReportPdf(buildAppointmentsReport({
         appointments: filteredAppointments,
         filterLabel: exportFilterLabel,
       }));
+    } catch (err) {
+      setActionError(err.message || 'Failed to export PDF');
     } finally {
       setExporting(false);
     }

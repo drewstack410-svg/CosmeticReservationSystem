@@ -13,8 +13,8 @@ import {
 import { Gavel, Restore, Save } from '@mui/icons-material';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchSettings, saveLegalSettings } from '../api/settings';
-import TermsEditor from '../components/settings/TermsEditor';
-import LegalitySkeleton from '../components/legal/LegalitySkeleton';
+import TermsEditor from '../components/editors/TermsEditor';
+import LegalitySkeleton from '../components/skeletons/LegalitySkeleton';
 import { palette } from '../theme/colors';
 import { normalizeTermsAndConditions } from '../theme/settings';
 import { validateLegalSections } from '../utils/validation';

@@ -80,6 +80,11 @@ function verifyPaymongoSignature(rawBody, signatureHeader, secret) {
     return false;
   }
 
+  const ageSeconds = Math.abs((Date.now() / 1000) - Number(timestamp));
+  if (!Number.isFinite(ageSeconds) || ageSeconds > 600) {
+    return false;
+  }
+
   const expected = crypto
     .createHmac('sha256', secret)
     .update(`${timestamp}.${rawBody}`)

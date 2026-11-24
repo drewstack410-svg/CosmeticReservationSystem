@@ -1,3 +1,5 @@
+const cluster = require('cluster');
+const os = require('os');
 const path = require('path');
 const dotenv = require('dotenv');
 
@@ -6,9 +8,8 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { getFirebaseAdmin } = require('./config/firebaseAdmin');
-const { isCapstone } = require('./config/capstone');
-const { getLicenseSystemId } = require('./config/license');
 const userRoutes = require('./routes/userRoutes');
 const roleRoutes = require('./routes/roleRoutes');
 const themeRoutes = require('./routes/themeRoutes');
@@ -25,9 +26,37 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const chatRoutes = require('./routes/chatRoutes');
 const { handlePaymongoWebhook } = require('./controllers/paymentController');
+const { apiRateLimit } = require('./middleware/rateLimit');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+function trustProxySetting() {
+  const raw = process.env.TRUST_PROXY;
+  if (raw == null || raw === '') return 1;
+  if (raw === 'false' || raw === '0') return false;
+  if (raw === 'true') return true;
+  const hops = Number(raw);
+  return Number.isFinite(hops) ? hops : 1;
+}
+
+function workerCount() {
+  if (process.env.VERCEL) return 1;
+  if (process.env.WEB_CONCURRENCY != null && process.env.WEB_CONCURRENCY !== '') {
+    const configured = Number(process.env.WEB_CONCURRENCY);
+    return Number.isFinite(configured) && configured > 0 ? configured : 1;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    const cpus = typeof os.availableParallelism === 'function'
+      ? os.availableParallelism()
+      : os.cpus().length;
+    return Math.max(1, Math.min(4, cpus));
+  }
+  return 1;
+}
+
+// One hop by default so req.ip is the client behind nginx, a cloud load balancer, or Vercel.
+app.set('trust proxy', trustProxySetting());
 
 const parseOrigins = (value) =>
   String(value || '')
@@ -44,6 +73,12 @@ const allowedOrigins = [
   ]),
 ];
 
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
+
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -57,14 +92,16 @@ app.use(
   }),
 );
 
+app.use(apiRateLimit);
+
 app.post(
   '/api/payments/webhook',
   express.raw({ type: 'application/json' }),
   handlePaymongoWebhook,
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 app.get('/', (req, res) => {
   res.json({ message: 'Labamove API is running' });
@@ -76,8 +113,6 @@ app.get('/health', (req, res) => {
     res.json({
       status: 'OK',
       firebase: admin.getApps().length > 0 ? 'connected' : 'disconnected',
-      isCapstone: isCapstone(),
-      licenseSystemId: getLicenseSystemId(),
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
@@ -85,9 +120,6 @@ app.get('/health', (req, res) => {
     res.status(503).json({
       status: 'degraded',
       firebase: 'disconnected',
-      isCapstone: isCapstone(),
-      licenseSystemId: getLicenseSystemId(),
-      error: err.message,
       timestamp: new Date().toISOString(),
     });
   }
@@ -122,10 +154,9 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Local development only — Vercel uses the exported app as a serverless function
-if (!process.env.VERCEL) {
+function listen() {
   app.listen(PORT, () => {
-    console.log(`Server is running on http://localhost:${PORT}`);
+    console.log(`Server is running on http://localhost:${PORT} (pid ${process.pid})`);
     try {
       getFirebaseAdmin();
       console.log('Firebase Admin: initialized');
@@ -133,6 +164,23 @@ if (!process.env.VERCEL) {
       console.error('Firebase Admin: not initialized —', err.message);
     }
   });
+}
+
+// Local and VM hosts only. Vercel load-balances the exported app itself.
+const workers = workerCount();
+if (!process.env.VERCEL && cluster.isPrimary && workers > 1) {
+  console.log(`Load balancing ${workers} workers on port ${PORT}`);
+  for (let index = 0; index < workers; index += 1) {
+    cluster.fork();
+  }
+  cluster.on('exit', (worker, code) => {
+    if (code !== 0 && !worker.exitedAfterDisconnect) {
+      console.error(`Worker ${worker.process.pid} stopped (${code}). Starting a replacement.`);
+      cluster.fork();
+    }
+  });
+} else if (!process.env.VERCEL) {
+  listen();
 }
 
 module.exports = app;

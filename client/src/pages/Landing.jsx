@@ -17,17 +17,17 @@ import {
   ArrowOutward,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
-import AuthNavbar from '../components/AuthNavbar';
-import HeroSlider from '../components/HeroSlider';
-import ServicesCarousel from '../components/ServicesCarousel';
-import ServicesCarouselSkeleton from '../components/services/ServicesCarouselSkeleton';
-import ServiceDetailDialog from '../components/services/ServiceDetailDialog';
-import ServiceLandingCard from '../components/services/ServiceLandingCard';
-import Footer from '../components/Footer';
-import OurStoryDialog from '../components/OurStoryDialog';
+import AuthNavbar from '../components/navigation/AuthNavbar';
+import HeroSlider from '../components/sliders/HeroSlider';
+import ServicesCarousel from '../components/carousels/ServicesCarousel';
+import ServicesCarouselSkeleton from '../components/skeletons/ServicesCarouselSkeleton';
+import ServiceDetailDialog from '../components/dialogs/ServiceDetailDialog';
+import ServiceLandingCard from '../components/cards/ServiceLandingCard';
+import Footer from '../components/navigation/Footer';
+import OurStoryDialog from '../components/dialogs/OurStoryDialog';
 import RichTextContent from '../components/RichTextContent';
-import ContactSection from '../components/ContactSection';
-import ReviewsSection from '../components/ReviewsSection';
+import ContactSection from '../components/sections/ContactSection';
+import ReviewsSection from '../components/sections/ReviewsSection';
 import { useCompany } from '../contexts/CompanyProvider';
 import { useAuth } from '../contexts/AuthContext';
 import { useLandingTheme } from '../hooks/useLandingTheme';

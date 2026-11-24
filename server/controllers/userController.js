@@ -8,9 +8,106 @@ const roleModel = require('../models/role');
 const authUserService = require('../services/authUserService');
 const signupVerificationOtpService = require('../services/signupVerificationOtpService');
 const { isCapstone } = require('../config/capstone');
+const { isAdminRole, isCustomerRole, normalizeRole } = require('../middleware/requireRole');
 
 function isDoctorRole(role) {
   return String(role || '').trim().toLowerCase() === 'doctor';
+}
+
+function toClientUser(user) {
+  if (!user || typeof user !== 'object') return user;
+  const copy = { ...user };
+  delete copy.fcmTokens;
+  return copy;
+}
+
+function toPublicDoctor(doctor) {
+  return {
+    id: doctor.id,
+    name: userModel.formatUserName(doctor),
+    displayName: doctor.displayName || '',
+    firstName: doctor.firstName || '',
+    middleName: doctor.middleName || '',
+    lastName: doctor.lastName || '',
+    role: doctor.role || 'doctor',
+    specialties: userModel.normalizeSpecialties(doctor),
+    photoURL: doctor.photoURL || '',
+    imageUrl: doctor.photoURL || '',
+    availability: doctor.availability || null,
+    showOnLandingPage: Boolean(doctor.showOnLandingPage),
+    landingDescription: doctor.landingDescription || '',
+  };
+}
+
+const SELF_UPDATE_FIELDS = [
+  'displayName',
+  'firstName',
+  'middleName',
+  'lastName',
+  'gender',
+  'birthDate',
+  'photoURL',
+  'addresses',
+  'address',
+  'phoneNumber',
+  'allergies',
+  'medications',
+  'medicalHistory',
+  'healthAttachments',
+  'healthQuestionnaire',
+  'clientRemarks',
+  'email',
+];
+
+const STAFF_UPDATE_FIELDS = [
+  ...SELF_UPDATE_FIELDS,
+  'specialties',
+  'showOnLandingPage',
+  'landingDescription',
+  'availability',
+  'isVip',
+  'clientRemarks',
+  'doctorRemarks',
+  'role',
+];
+
+function pickUserUpdate(req, existing) {
+  const requesterRole = normalizeRole(req.userProfile?.role);
+  const isAdmin = isAdminRole(requesterRole);
+  const isStaff = !isCustomerRole(requesterRole) && Boolean(req.userProfile);
+  const isSelf = Boolean(req.userId && req.userId === existing.id);
+
+  if (!isSelf && !isStaff) {
+    const error = new Error('Not authorized to update this user');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const source = req.body && typeof req.body === 'object' ? req.body : {};
+  const allowed = new Set(isStaff ? STAFF_UPDATE_FIELDS : SELF_UPDATE_FIELDS);
+  if (!isStaff) {
+    allowed.delete('email');
+  }
+  const payload = {};
+  allowed.forEach((key) => {
+    if (source[key] !== undefined) payload[key] = source[key];
+  });
+
+  if (payload.role != null) {
+    const nextRole = normalizeRole(payload.role);
+    const currentRole = normalizeRole(existing.role);
+    if (nextRole !== currentRole) {
+      if (!isStaff) {
+        delete payload.role;
+      } else if ((nextRole === 'admin' || currentRole === 'admin') && !isAdmin) {
+        const error = new Error('Only an admin can change the admin role');
+        error.statusCode = 403;
+        throw error;
+      }
+    }
+  }
+
+  return payload;
 }
 
 /**
@@ -54,10 +151,7 @@ async function getDoctors(req, res) {
       specialty: req.query.specialty,
     });
 
-    const data = doctors.map((doctor) => ({
-      ...doctor,
-      imageUrl: doctor.photoURL || '',
-    }));
+    const data = doctors.map((doctor) => toPublicDoctor(doctor));
 
     res.json({ success: true, data });
   } catch (err) {
@@ -83,7 +177,7 @@ async function getDoctorSpecialties(req, res) {
 async function getAll(req, res) {
   try {
     const users = await userModel.findAll();
-    res.json({ success: true, data: users });
+    res.json({ success: true, data: users.map(toClientUser) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -98,7 +192,18 @@ async function getById(req, res) {
     if (!user) {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
-    res.json({ success: true, data: user });
+
+    const isSelf = Boolean(req.userId && req.userId === user.id);
+    const isStaff = Boolean(req.userProfile) && !isCustomerRole(req.userProfile.role);
+    if (!isSelf && !isStaff) {
+      return res.status(403).json({
+        success: false,
+        error: 'Not authorized to view this user',
+        code: 'forbidden',
+      });
+    }
+
+    res.json({ success: true, data: toClientUser(user) });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -166,6 +271,13 @@ async function create(req, res) {
     }
 
     const isSelfRegistration = Boolean(resolvedUid && resolvedUid === req.userId);
+    const requesterIsAdmin = isAdminRole(req.userProfile?.role);
+
+    if (isSelfRegistration && !requesterIsAdmin) {
+      req.body.role = 'customer';
+      req.body.isVip = false;
+      req.body.showOnLandingPage = false;
+    }
 
     if (isSelfRegistration) {
       const consumed = await signupVerificationOtpService.consumeVerified(normalizedEmail);
@@ -202,7 +314,7 @@ async function create(req, res) {
       await authUserService.setEmailVerified(resolvedUid, true);
     }
 
-    res.status(201).json({ success: true, data: user });
+    res.status(201).json({ success: true, data: toClientUser(user) });
   } catch (err) {
     const status = err.message.includes('already exists') ? 409 : 500;
     res.status(status).json({ success: false, error: err.message });
@@ -219,19 +331,7 @@ async function update(req, res) {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
 
-    const payload = { ...(req.body || {}) };
-    const requesterRole = String(req.userProfile?.role || '').trim().toLowerCase();
-    const isStaff = ['admin', 'doctor', 'staff', 'receptionist'].includes(requesterRole);
-    const isSelf = Boolean(req.userId && req.userId === req.params.id);
-
-    // Clients may update their own client remarks; only staff may set doctor remarks.
-    if (!isStaff) {
-      delete payload.doctorRemarks;
-      if (!isSelf) {
-        delete payload.clientRemarks;
-      }
-    }
-
+    const payload = pickUserUpdate(req, existing);
     const user = await userModel.update(req.params.id, payload);
     if (!user) {
       return res.status(404).json({ success: false, error: 'User not found' });
@@ -240,14 +340,17 @@ async function update(req, res) {
     const authUid = user.uid || user.id;
     if (authUid) {
       await authUserService.updateAuthUser(authUid, {
-        email: req.body.email,
+        email: payload.email,
         displayName: user.displayName,
         photoURL: user.photoURL,
       });
     }
 
-    res.json({ success: true, data: user });
+    res.json({ success: true, data: toClientUser(user) });
   } catch (err) {
+    if (err.statusCode === 403) {
+      return res.status(403).json({ success: false, error: err.message, code: 'forbidden' });
+    }
     res.status(500).json({ success: false, error: err.message });
   }
 }
@@ -260,6 +363,21 @@ async function remove(req, res) {
     const existing = await userModel.findById(req.params.id);
     if (!existing) {
       return res.status(404).json({ success: false, error: 'User not found' });
+    }
+
+    if (isAdminRole(existing.role) && !isAdminRole(req.userProfile?.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Only an admin can delete an admin account',
+        code: 'forbidden',
+      });
+    }
+
+    if (req.userId && req.userId === existing.id) {
+      return res.status(400).json({
+        success: false,
+        error: 'You cannot delete your own account from this page',
+      });
     }
 
     const authUid = existing.uid || existing.id;
@@ -292,15 +410,23 @@ async function archive(req, res) {
       });
     }
 
+    if (isAdminRole(existing.role) && !isAdminRole(req.userProfile?.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Only an admin can archive an admin account',
+        code: 'forbidden',
+      });
+    }
+
     if (existing.archived) {
-      return res.json({ success: true, data: existing, message: 'User already archived' });
+      return res.json({ success: true, data: toClientUser(existing), message: 'User already archived' });
     }
 
     const authUid = existing.uid || existing.id;
     await authUserService.setAuthUserDisabled(authUid, true);
 
     const user = await userModel.archive(req.params.id);
-    res.json({ success: true, data: user, message: 'User archived' });
+    res.json({ success: true, data: toClientUser(user), message: 'User archived' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -316,15 +442,23 @@ async function unarchive(req, res) {
       return res.status(404).json({ success: false, error: 'User not found' });
     }
 
+    if (isAdminRole(existing.role) && !isAdminRole(req.userProfile?.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Only an admin can restore an admin account',
+        code: 'forbidden',
+      });
+    }
+
     if (!existing.archived) {
-      return res.json({ success: true, data: existing, message: 'User is not archived' });
+      return res.json({ success: true, data: toClientUser(existing), message: 'User is not archived' });
     }
 
     const authUid = existing.uid || existing.id;
     await authUserService.setAuthUserDisabled(authUid, false);
 
     const user = await userModel.unarchive(req.params.id);
-    res.json({ success: true, data: user, message: 'User restored' });
+    res.json({ success: true, data: toClientUser(user), message: 'User restored' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

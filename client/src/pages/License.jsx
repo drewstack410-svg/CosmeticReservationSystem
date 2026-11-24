@@ -13,8 +13,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLicense } from '../contexts/LicenseContext';
 import { isCustomerRole } from '../api/roles';
 import { useCapstone } from '../config/capstone';
-import MessageDialog from '../components/common/MessageDialog';
-import NewSystemButton from '../components/NewSystemButton';
+import MessageDialog from '../components/dialogs/MessageDialog';
+import NewSystemButton from '../components/buttons/NewSystemButton';
 import LicenseActivateQr from '../components/LicenseActivateQr';
 import { resolveAppUser } from '../utils/resolveAppUser';
 import {

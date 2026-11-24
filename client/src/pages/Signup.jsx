@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, CircularProgress, Typography, Alert } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import SignupStepper from '../components/auth/SignupStepper';
+import SignupStepper from '../components/steps/SignupStepper';
 import { useCompany } from '../contexts/CompanyProvider';
 import { useCapstone } from '../config/capstone';
 import { useLandingTheme } from '../hooks/useLandingTheme';

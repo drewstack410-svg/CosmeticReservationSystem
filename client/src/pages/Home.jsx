@@ -31,11 +31,11 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
-import BookAppointmentDialog from '../components/appointments/BookAppointmentDialog';
+import BookAppointmentDialog from '../components/dialogs/BookAppointmentDialog';
 import { useAuth } from '../contexts/AuthContext';
 import { useCompany } from '../contexts/CompanyProvider';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { db } from '../config/firebaseDb';
 import { useAppointmentsRealtime } from '../hooks/useAppointmentsRealtime';
 import { fetchAppointments } from '../api/appointments';
 import {

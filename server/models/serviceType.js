@@ -72,6 +72,8 @@ async function update(id, data) {
   }
 
   await docRef.update({ name, updatedAt: new Date() });
+  const serviceModel = require('./service');
+  await serviceModel.renameForType(String(id), name);
   return mapDoc(await docRef.get());
 }
 

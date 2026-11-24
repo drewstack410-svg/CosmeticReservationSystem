@@ -144,15 +144,51 @@ async function getOrCreateThreadForCustomer(user) {
   return serializeThread(doc);
 }
 
+async function withLiveCustomers(threads) {
+  const users = await userModel.findByIds(threads.map((thread) => thread.customerId || thread.id));
+  const writes = [];
+  const presented = threads.map((thread) => {
+    const user = users.get(thread.customerId || thread.id);
+    if (!user) return thread;
+    const next = {
+      ...thread,
+      customerId: user.id,
+      customerName: userModel.formatUserName(user) || thread.customerName || user.email || 'Customer',
+      customerEmail: user.email || thread.customerEmail || '',
+      customerPhotoURL: user.photoURL || thread.customerPhotoURL || '',
+    };
+    if (
+      next.customerId !== thread.customerId
+      || next.customerName !== thread.customerName
+      || next.customerEmail !== thread.customerEmail
+      || next.customerPhotoURL !== thread.customerPhotoURL
+    ) {
+      writes.push(threadsCollection().doc(thread.id).set({
+        customerId: next.customerId,
+        customerName: next.customerName,
+        customerEmail: next.customerEmail,
+        customerPhotoURL: next.customerPhotoURL,
+      }, { merge: true }));
+    }
+    return next;
+  });
+  if (writes.length > 0) await Promise.all(writes);
+  return presented;
+}
+
 async function listThreads() {
   const snapshot = await threadsCollection().get();
-  return sortThreads(snapshot.docs.map(serializeThread).filter(Boolean));
+  const threads = snapshot.docs.map(serializeThread).filter(Boolean);
+  return sortThreads(await withLiveCustomers(threads));
 }
 
 async function getThread(threadId) {
   if (!threadId) return null;
   const doc = await threadsCollection().doc(String(threadId)).get();
-  return serializeThread(doc);
+  const thread = serializeThread(doc);
+  if (!thread) return null;
+  const [withCustomer] = await withLiveCustomers([thread]);
+  return withCustomer;
 }
 
 async function listMessages(threadId) {

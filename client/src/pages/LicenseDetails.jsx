@@ -31,8 +31,8 @@ import {
   getSeatEmail,
   isLicenseDataValid,
 } from '../api/license';
-import MessageDialog from '../components/common/MessageDialog';
-import NewSystemButton from '../components/NewSystemButton';
+import MessageDialog from '../components/dialogs/MessageDialog';
+import NewSystemButton from '../components/buttons/NewSystemButton';
 import LicenseActivateQr from '../components/LicenseActivateQr';
 
 const paperSx = {

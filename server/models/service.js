@@ -53,6 +53,7 @@ function mapServiceDoc(doc) {
     archivedAt: data.archivedAt || null,
     imageUrl: String(data.imageUrl || '').trim(),
     specialty: String(data.specialty || '').trim(),
+    serviceTypeId: String(data.serviceTypeId || '').trim(),
     assignedDoctorId: String(data.assignedDoctorId || '').trim(),
     assignedDoctorName: String(data.assignedDoctorName || '').trim(),
     averageRating: Number.isFinite(averageRating) && averageRating > 0
@@ -92,6 +93,7 @@ function normalizeServiceInput(data = {}) {
     active: data.active !== false,
     imageUrl: String(data.imageUrl || '').trim(),
     specialty: String(data.specialty || '').trim(),
+    serviceTypeId: String(data.serviceTypeId || '').trim(),
     ...assigned,
     ...promo,
     ...reservation,
@@ -102,7 +104,108 @@ function sortServices(services) {
   return [...services].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+function sameName(left, right) {
+  return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+}
+
+async function stampServiceReferences(input = {}) {
+  const userModel = require('./user');
+  const serviceTypeModel = require('./serviceType');
+  const next = { ...input };
+  const types = await serviceTypeModel.findAll();
+  let serviceTypeId = String(input.serviceTypeId || '').trim();
+  const specialty = String(input.specialty || '').trim();
+  if (!serviceTypeId && specialty) {
+    serviceTypeId = types.find((type) => sameName(type.name, specialty))?.id || '';
+  }
+  if (serviceTypeId) {
+    const type = types.find((item) => item.id === serviceTypeId);
+    next.serviceTypeId = serviceTypeId;
+    if (type?.name) next.specialty = type.name;
+  }
+
+  let assignedDoctorId = String(input.assignedDoctorId || '').trim();
+  if (!assignedDoctorId && input.assignedDoctorName) {
+    const doctors = await userModel.findDoctors();
+    assignedDoctorId = doctors.find((doctor) => sameName(doctor.name, input.assignedDoctorName))?.id || '';
+  }
+  if (assignedDoctorId) {
+    next.assignedDoctorId = assignedDoctorId;
+    const users = await userModel.findByIds([assignedDoctorId]);
+    const doctor = users.get(assignedDoctorId);
+    next.assignedDoctorName = doctor
+      ? (userModel.formatUserName(doctor) || '')
+      : String(input.assignedDoctorName || '').trim();
+  }
+  return next;
+}
+
+let serviceLinkBackfill = null;
+
+function backfillServiceReferences() {
+  if (!serviceLinkBackfill) {
+    serviceLinkBackfill = linkStoredServices().catch((error) => {
+      serviceLinkBackfill = null;
+      throw error;
+    });
+  }
+  return serviceLinkBackfill;
+}
+
+async function linkStoredServices() {
+  const userModel = require('./user');
+  const serviceTypeModel = require('./serviceType');
+  const [snapshot, types, doctors] = await Promise.all([
+    getServicesCollection().get(),
+    serviceTypeModel.findAll(),
+    userModel.findDoctors(),
+  ]);
+  const batch = getServicesCollection().firestore.batch();
+  let writes = 0;
+
+  snapshot.docs.forEach((doc) => {
+    const service = doc.data() || {};
+    const patch = {};
+    if (!String(service.serviceTypeId || '').trim() && String(service.specialty || '').trim()) {
+      const type = types.find((item) => sameName(item.name, service.specialty));
+      if (type) {
+        patch.serviceTypeId = type.id;
+        patch.specialty = type.name;
+      }
+    }
+    if (!String(service.assignedDoctorId || '').trim() && String(service.assignedDoctorName || '').trim()) {
+      const doctorId = doctors.find((doctor) => sameName(doctor.name, service.assignedDoctorName))?.id;
+      if (doctorId) patch.assignedDoctorId = doctorId;
+    }
+    if (Object.keys(patch).length === 0) return;
+    patch.updatedAt = new Date();
+    batch.set(doc.ref, patch, { merge: true });
+    writes += 1;
+  });
+
+  if (writes > 0) await batch.commit();
+}
+
+async function renameForType(serviceTypeId, name) {
+  const id = String(serviceTypeId || '').trim();
+  const label = String(name || '').trim();
+  if (!id || !label) return;
+
+  const snapshot = await getServicesCollection().where('serviceTypeId', '==', id).get();
+  const batch = getServicesCollection().firestore.batch();
+  let writes = 0;
+  snapshot.docs.forEach((doc) => {
+    if (String(doc.data()?.specialty || '').trim() === label) return;
+    batch.set(doc.ref, { specialty: label, updatedAt: new Date() }, { merge: true });
+    writes += 1;
+  });
+  if (writes > 0) await batch.commit();
+}
+
 async function findAll({ activeOnly = false, includeArchived = false } = {}) {
+  await backfillServiceReferences().catch((error) => {
+    console.warn('Service link backfill skipped:', error.message);
+  });
   const snapshot = await getServicesCollection().get();
   let services = snapshot.docs.map(mapServiceDoc).filter(Boolean);
 
@@ -124,7 +227,7 @@ async function findById(id) {
 }
 
 async function add(data) {
-  const payload = normalizeServiceInput(data);
+  const payload = normalizeServiceInput(await stampServiceReferences(data));
   if (!payload.name) {
     throw new Error('Service name is required');
   }
@@ -147,7 +250,7 @@ async function update(id, data) {
   const existing = await docRef.get();
   if (!existing.exists) return null;
 
-  const payload = normalizeServiceInput({ ...existing.data(), ...data });
+  const payload = normalizeServiceInput(await stampServiceReferences({ ...existing.data(), ...data }));
   if (!payload.name) {
     throw new Error('Service name is required');
   }
@@ -198,6 +301,7 @@ module.exports = {
   findById,
   add,
   update,
+  renameForType,
   archive,
   unarchive,
 };

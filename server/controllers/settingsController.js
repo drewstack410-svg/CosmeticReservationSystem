@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const settingsModel = require('../models/settings');
 const { isCapstone } = require('../config/capstone');
 const { getLicenseSystemId } = require('../config/license');
+const { isAdminRole } = require('../middleware/requireRole');
 const { clearTransporterCache, isEmailConfigured, sendPasswordResetOtpEmail } = require('../services/emailService');
 
 const PASSWORD_MASK = '********';
@@ -97,6 +98,17 @@ async function getSettings(req, res) {
     const settings = await settingsModel.findDefault();
     const data = buildSettingsResponse(settings);
     data.configured = await isEmailConfigured();
+    if (!isAdminRole(req.userProfile?.role)) {
+      data.smtp = {
+        host: '',
+        port: 587,
+        secure: false,
+        user: '',
+        from: '',
+        appName: data.smtp?.appName || 'Your App Name',
+        hasPassword: false,
+      };
+    }
     res.json({ success: true, data });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -134,6 +146,14 @@ async function saveSettings(req, res) {
     }
 
     let settings = await settingsModel.findDefault();
+
+    if (hasSmtp && !isAdminRole(req.userProfile?.role)) {
+      return res.status(403).json({
+        success: false,
+        error: 'Admin access required to change email settings',
+        code: 'forbidden',
+      });
+    }
 
     if (hasSmtp) {
       const incoming = req.body.smtp;

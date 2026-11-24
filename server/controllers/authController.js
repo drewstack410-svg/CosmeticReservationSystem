@@ -66,21 +66,20 @@ async function sendForgotPasswordOtp(req, res) {
 
     try {
       await auth.getUserByEmail(email);
+      await passwordResetOtpService.sendOtp(email);
     } catch (err) {
       if (err.code === 'auth/user-not-found') {
-        return res.status(404).json({
-          success: false,
-          error: 'No account found with this email address.',
+        return res.json({
+          success: true,
+          message: 'If an account exists for this email, a verification code has been sent.',
         });
       }
       throw err;
     }
 
-    await passwordResetOtpService.sendOtp(email);
-
     return res.json({
       success: true,
-      message: 'Verification code sent. Check your email.',
+      message: 'If an account exists for this email, a verification code has been sent.',
     });
   } catch (err) {
     console.error('sendForgotPasswordOtp:', err.message);
@@ -138,7 +137,7 @@ async function resetPasswordWithOtp(req, res) {
 
     return res.status(500).json({
       success: false,
-      error: err.message || 'Failed to reset password.',
+      error: 'Failed to reset password.',
     });
   }
 }

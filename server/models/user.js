@@ -18,13 +18,43 @@ function getUsersCollection() {
  * Normalize Firestore document into plain object
  * @param {import('firebase-admin/firestore').QueryDocumentSnapshot|import('firebase-admin/firestore').DocumentSnapshot} doc
  */
+function primaryAddress(addresses) {
+  if (!Array.isArray(addresses) || addresses.length === 0) return null;
+  return addresses.find((address) => address.isDefault) || addresses[0];
+}
+
+function projectContact(addresses) {
+  const primary = primaryAddress(addresses);
+  if (!primary) return { phoneNumber: '', address: '' };
+  const address = primary.formattedAddress
+    || [primary.houseNo, primary.streetName, primary.building].filter(Boolean).join(', ');
+  return {
+    phoneNumber: primary.phone || '',
+    address,
+  };
+}
+
 function mapUserDoc(doc) {
   if (!doc || !doc.exists) return null;
   const data = doc.data() || {};
-  return {
+  const addresses = normalizeAddresses(data.addresses);
+  const contact = addresses.length ? projectContact(addresses) : {
+    phoneNumber: String(data.phoneNumber || '').trim(),
+    address: String(data.address || '').trim(),
+  };
+  const user = {
     id: doc.id,
     ...data,
+    uid: doc.id,
+    addresses,
+    specialties: normalizeSpecialties(data),
+    phoneNumber: contact.phoneNumber,
+    address: contact.address,
   };
+  const derivedName = formatUserName(user);
+  if (derivedName) user.displayName = derivedName;
+  delete user.specialty;
+  return user;
 }
 
 function formatUserName(data) {
@@ -133,6 +163,21 @@ async function findByUid(uid) {
   return findById(uid);
 }
 
+async function findByIds(ids) {
+  const unique = [...new Set((ids || []).map((id) => String(id || '').trim()).filter(Boolean))];
+  const byId = new Map();
+  if (unique.length === 0) return byId;
+
+  const snaps = await getFirestore().getAll(
+    ...unique.map((id) => getUsersCollection().doc(id)),
+  );
+  snaps.forEach((snap) => {
+    const user = mapUserDoc(snap);
+    if (user) byId.set(user.id, user);
+  });
+  return byId;
+}
+
 /**
  * Add a user
  * If uid is provided, it is used as the document ID; otherwise an auto ID is created.
@@ -141,9 +186,14 @@ async function findByUid(uid) {
  */
 async function add(data) {
   const now = new Date();
+  const addresses = normalizeAddresses(data.addresses);
+  const contact = addresses.length ? projectContact(addresses) : {
+    phoneNumber: String(data.phoneNumber || '').trim(),
+    address: String(data.address || '').trim(),
+  };
   const payload = {
     email: data.email || '',
-    displayName: data.displayName || '',
+    displayName: formatUserName(data) || data.displayName || '',
     firstName: data.firstName || '',
     middleName: data.middleName || '',
     lastName: data.lastName || '',
@@ -151,11 +201,12 @@ async function add(data) {
     birthDate: data.birthDate || '',
     role: data.role || 'customer',
     specialties: normalizeSpecialties(data),
-    uid: data.uid || null,
     photoURL: data.photoURL || '',
     showOnLandingPage: Boolean(data.showOnLandingPage),
     landingDescription: data.landingDescription || '',
-    addresses: normalizeAddresses(data.addresses),
+    addresses,
+    phoneNumber: contact.phoneNumber,
+    address: contact.address,
     allergies: String(data.allergies || '').trim(),
     medications: String(data.medications || '').trim(),
     medicalHistory: String(data.medicalHistory || '').trim(),
@@ -168,8 +219,9 @@ async function add(data) {
 
   const usersCollection = getUsersCollection();
   let docRef;
-  if (payload.uid) {
-    docRef = usersCollection.doc(String(payload.uid));
+  const documentId = data.uid || null;
+  if (documentId) {
+    docRef = usersCollection.doc(String(documentId));
     await docRef.set(payload, { merge: true });
   } else {
     docRef = await usersCollection.add(payload);
@@ -244,6 +296,27 @@ async function update(id, data) {
       }
     }
   });
+  if (data.addresses === undefined && (data.phoneNumber !== undefined || data.address !== undefined)) {
+    const existingAddresses = normalizeAddresses(existing.data()?.addresses);
+    if (existingAddresses.length > 0) {
+      const index = existingAddresses.findIndex((address) => address.isDefault);
+      const target = index >= 0 ? index : 0;
+      const nextAddress = { ...existingAddresses[target] };
+      if (data.phoneNumber !== undefined) nextAddress.phone = String(data.phoneNumber).trim();
+      if (data.address !== undefined) nextAddress.formattedAddress = String(data.address).trim();
+      existingAddresses[target] = nextAddress;
+      updateData.addresses = normalizeAddresses(existingAddresses);
+    }
+  }
+  if (updateData.addresses) {
+    const contact = projectContact(updateData.addresses);
+    updateData.phoneNumber = contact.phoneNumber;
+    updateData.address = contact.address;
+  }
+  const derivedName = formatUserName({ ...existing.data(), ...updateData });
+  if (derivedName) updateData.displayName = derivedName;
+  updateData.uid = FieldValue.delete();
+  updateData.specialty = FieldValue.delete();
   updateData.updatedAt = new Date();
 
   await docRef.update(updateData);
@@ -438,6 +511,7 @@ module.exports = {
   findById,
   findByEmail,
   findByUid,
+  findByIds,
   findLandingTeam,
   findDoctorSpecialties,
   findDoctors,

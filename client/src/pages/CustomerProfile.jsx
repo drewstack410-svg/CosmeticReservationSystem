@@ -15,8 +15,8 @@ import {
   fetchUser,
   updateUser,
 } from '../api/users';
-import CustomerDetailPanel from '../components/customers/CustomerDetailPanel';
-import CustomerProfileSkeleton from '../components/customers/CustomerProfileSkeleton';
+import CustomerDetailPanel from '../components/panels/CustomerDetailPanel';
+import CustomerProfileSkeleton from '../components/skeletons/CustomerProfileSkeleton';
 
 function isStaffRole(role) {
   const value = String(role || '').trim().toLowerCase();

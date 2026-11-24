@@ -25,7 +25,7 @@ import {
   normalizeSmtpSettings,
   SMTP_PASSWORD_MASK,
 } from '../theme/settings';
-import PasswordField from '../components/common/PasswordField';
+import PasswordField from '../components/fields/PasswordField';
 
 const sectionPaperSx = {
   p: 2,

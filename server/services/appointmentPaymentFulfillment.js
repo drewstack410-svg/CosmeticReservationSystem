@@ -56,6 +56,110 @@ function appointmentsCollection() {
   return getFirestore().collection('appointments');
 }
 
+function sameName(left, right) {
+  return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+}
+
+function parseServiceNames(serviceField) {
+  return String(serviceField || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+async function stampAppointmentReferences(input = {}) {
+  const serviceModel = require('../models/service');
+  const next = { ...input };
+  let doctorId = String(input.doctorId || '').trim();
+  if (!doctorId && String(input.doctor || '').trim()) {
+    const doctors = await userModel.findDoctors();
+    doctorId = doctors.find((doctor) => sameName(doctor.name, input.doctor))?.id || '';
+  }
+
+  let serviceIds = Array.isArray(input.serviceIds)
+    ? input.serviceIds.map((id) => String(id || '').trim()).filter(Boolean)
+    : [];
+  const names = parseServiceNames(input.service);
+  let catalog = [];
+  if (names.length > 0 || serviceIds.length > 0) {
+    catalog = await serviceModel.findAll({ includeArchived: true });
+  }
+  if (serviceIds.length === 0 && names.length > 0) {
+    serviceIds = names
+      .map((name) => catalog.find((service) => sameName(service.name, name))?.id)
+      .filter(Boolean);
+  }
+
+  const customerId = String(input.userId || input.customerId || '').trim();
+  const users = await userModel.findByIds([doctorId, customerId].filter(Boolean));
+  const services = new Map(catalog.map((service) => [service.id, service]));
+
+  if (doctorId) {
+    next.doctorId = doctorId;
+    const doctorName = users.get(doctorId) ? userModel.formatUserName(users.get(doctorId)) : '';
+    if (doctorName) next.doctor = doctorName;
+  }
+  if (serviceIds.length > 0) {
+    next.serviceIds = serviceIds;
+    const labels = serviceIds.map((id) => String(services.get(id)?.name || '').trim()).filter(Boolean);
+    if (labels.length > 0) next.service = labels.join(', ');
+  }
+  if (customerId) {
+    next.userId = customerId;
+    const customer = users.get(customerId);
+    if (customer) {
+      const name = userModel.formatUserName(customer);
+      if (name) next.name = name;
+      if (customer.email) next.email = String(customer.email).trim();
+      if (customer.phoneNumber) next.phone = String(customer.phoneNumber).trim();
+    }
+  }
+  return next;
+}
+
+let appointmentLinkBackfill = null;
+
+function backfillAppointmentReferences() {
+  if (!appointmentLinkBackfill) {
+    appointmentLinkBackfill = linkStoredAppointments().catch((error) => {
+      appointmentLinkBackfill = null;
+      throw error;
+    });
+  }
+  return appointmentLinkBackfill;
+}
+
+async function linkStoredAppointments() {
+  const snapshot = await appointmentsCollection().get();
+  const batch = appointmentsCollection().firestore.batch();
+  let writes = 0;
+
+  for (const doc of snapshot.docs) {
+    const data = doc.data() || {};
+    const needsDoctor = !String(data.doctorId || '').trim() && String(data.doctor || '').trim();
+    const needsServices = (!Array.isArray(data.serviceIds) || data.serviceIds.length === 0)
+      && String(data.service || '').trim();
+    if (!needsDoctor && !needsServices) continue;
+
+    const stamped = await stampAppointmentReferences(data);
+    const patch = {};
+    if (needsDoctor && stamped.doctorId) {
+      patch.doctorId = stamped.doctorId;
+      if (stamped.doctor) patch.doctor = stamped.doctor;
+    }
+    if (needsServices && Array.isArray(stamped.serviceIds) && stamped.serviceIds.length > 0) {
+      patch.serviceIds = stamped.serviceIds;
+      if (stamped.service) patch.service = stamped.service;
+    }
+    if (Object.keys(patch).length === 0) continue;
+    patch.updatedAt = new Date();
+    batch.set(doc.ref, patch, { merge: true });
+    writes += 1;
+  }
+
+  if (writes > 0) await batch.commit();
+}
+
 async function findAppointmentByPaymentIntentId(paymentIntentId) {
   const snapshot = await appointmentsCollection()
     .where('paymentIntentId', '==', paymentIntentId)
@@ -174,7 +278,8 @@ async function createCashAppointment({
     payload.balanceAmount = 0;
   }
 
-  const docRef = await commitNewAppointment(payload);
+  const linkedPayload = await stampAppointmentReferences(payload);
+  const docRef = await commitNewAppointment(linkedPayload);
 
   await notifyStaffNewAppointment(
     {
@@ -263,7 +368,8 @@ async function fulfillAppointmentPayment({ paymentIntentId, intent, paymentMetho
     payload.amountCollected = collected;
     payload.balanceAmount = Math.max(0, totalAmount - collected);
   }
-  const docRef = await commitNewAppointment(payload, {
+  const linkedPayload = await stampAppointmentReferences(payload);
+  const docRef = await commitNewAppointment(linkedPayload, {
     allowHoldForUserId: metadata.userId || '',
     allowHoldForPaymentIntentId: paymentIntentId,
   });
@@ -296,4 +402,6 @@ module.exports = {
   createCashAppointment,
   fulfillAppointmentPayment,
   assertDoctorSlotAvailable,
+  stampAppointmentReferences,
+  backfillAppointmentReferences,
 };

@@ -30,12 +30,12 @@ import {
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
-import BookAppointmentDialog from '../components/appointments/BookAppointmentDialog';
+import BookAppointmentDialog from '../components/dialogs/BookAppointmentDialog';
 import { canManageTransactions } from '../api/roles';
 import { fetchAppointments } from '../api/appointments';
 import { fetchUsers, isDoctorRole, isUserArchived } from '../api/users';
 import { collection, onSnapshot } from 'firebase/firestore';
-import { db } from '../config/firebase';
+import { db } from '../config/firebaseDb';
 import { hasBookableDoctor } from '../utils/doctorAvailability';
 import { useAppointmentsRealtime } from '../hooks/useAppointmentsRealtime';
 import { usePermissions } from '../contexts/PermissionsContext';
