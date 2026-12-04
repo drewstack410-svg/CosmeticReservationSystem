@@ -498,7 +498,7 @@ async function logDrewStackConnection() {
         : `DrewStack: connected (${LICENSE_API_BASE})`,
     );
   } catch (err) {
-    console.error(`DrewStack: not connected (${LICENSE_API_BASE}) — ${err.message}`);
+    console.log(`DrewStack: not connected (${LICENSE_API_BASE}) — ${err.message}`);
   }
 }
 
