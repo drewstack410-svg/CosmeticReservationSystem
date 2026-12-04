@@ -17,6 +17,7 @@ const themeRoutes = require('./routes/themeRoutes');
 const companyRoutes = require('./routes/companyRoutes');
 const authRoutes = require('./routes/authRoutes');
 const licenseRoutes = require('./routes/licenseRoutes');
+const { logDrewStackConnection } = require('./services/licenseService');
 const settingsRoutes = require('./routes/settingsRoutes');
 const installationRoutes = require('./routes/installationRoutes');
 const downloadRoutes = require('./routes/downloadRoutes');
@@ -172,6 +173,7 @@ function listen() {
     } catch (err) {
       console.error('Firebase Admin: not initialized —', err.message);
     }
+    logDrewStackConnection();
   });
 }
 

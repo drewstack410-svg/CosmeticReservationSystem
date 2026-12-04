@@ -7,6 +7,7 @@
 
 const subscriptionLicenseModel = require('../models/subscriptionLicense');
 const licenseLoginSessionModel = require('../models/licenseLoginSession');
+const { isLicensingEnabled } = require('../config/license');
 
 const LICENSE_API_BASE = (
   process.env.LICENSE_API_URL || 'https://drew-stack-main-server.vercel.app'
@@ -476,6 +477,31 @@ async function drewstackRequest(path, body, { headers: extraHeaders = {} } = {})
   }
 }
 
+/**
+ * Probe DrewStack once at startup and log whether this server can already reach it.
+ */
+async function logDrewStackConnection() {
+  if (!isLicensingEnabled()) {
+    console.log('DrewStack: licensing disabled');
+    return;
+  }
+
+  const path = LICENSE_SYSTEM_ID
+    ? `/api/systems/${encodeURIComponent(LICENSE_SYSTEM_ID)}`
+    : '/';
+
+  try {
+    await drewstackGet(path);
+    console.log(
+      LICENSE_SYSTEM_ID
+        ? `DrewStack: connected (${LICENSE_API_BASE}, system ${LICENSE_SYSTEM_ID})`
+        : `DrewStack: connected (${LICENSE_API_BASE})`,
+    );
+  } catch (err) {
+    console.error(`DrewStack: not connected (${LICENSE_API_BASE}) — ${err.message}`);
+  }
+}
+
 async function drewstackGet(path, { headers: extraHeaders = {} } = {}) {
   const url = `${LICENSE_API_BASE}${path}`;
   const controller = new AbortController();
@@ -760,4 +786,5 @@ module.exports = {
   releaseLoginSession: licenseLoginSessionModel.releaseLoginSlot,
   takeOverLoginSession,
   LICENSE_API_BASE,
+  logDrewStackConnection,
 };
