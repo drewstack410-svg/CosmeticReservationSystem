@@ -12,12 +12,19 @@ import {
 
 const PRODUCTION_API_URL = 'https://cosmetic-reservation-system-6m6u.vercel.app';
 
+function toAbsoluteUrl(url) {
+  const value = String(url || '').trim().replace(/\/$/, '');
+  if (!value) return '';
+  if (/^https?:\/\//i.test(value)) return value;
+  return `https://${value.replace(/^\/+/, '')}`;
+}
+
 function isLocalUrl(url) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url);
 }
 
 const getApiBaseUrl = () => {
-  const envUrl = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+  const envUrl = toAbsoluteUrl(import.meta.env.VITE_API_URL);
   const forceRemote = import.meta.env.VITE_VERCEL === 'true';
 
   if (import.meta.env.DEV && !forceRemote) {

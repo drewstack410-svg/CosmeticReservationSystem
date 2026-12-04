@@ -7,7 +7,6 @@ const dotenv = require('dotenv');
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const express = require('express');
-const cors = require('cors');
 const helmet = require('helmet');
 const { getFirebaseAdmin } = require('./config/firebaseAdmin');
 const { isCapstone } = require('./config/capstone');
@@ -62,13 +61,14 @@ app.set('trust proxy', trustProxySetting());
 const parseOrigins = (value) =>
   String(value || '')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
 const allowedOrigins = [
   ...new Set([
     'http://localhost:5173',
     'https://pose-aesthetic-clinic.vercel.app',
+    'https://cosmetic-reservation-system.vercel.app',
     ...parseOrigins(process.env.CLIENT_URL),
     ...parseOrigins(process.env.CORS_ORIGIN),
   ]),
@@ -80,18 +80,25 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error(`CORS: origin ${origin} not allowed`));
-      }
-    },
-    credentials: true,
-  }),
-);
+app.use((req, res, next) => {
+  const requestOrigin = String(req.headers.origin || '').trim().replace(/\/$/, '');
+  if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      req.headers['access-control-request-headers'] || 'Content-Type, Authorization',
+    );
+    return res.sendStatus(204);
+  }
+
+  return next();
+});
 
 app.use(apiRateLimit);
 
