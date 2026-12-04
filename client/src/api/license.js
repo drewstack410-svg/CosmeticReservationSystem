@@ -1,8 +1,6 @@
 /**
- * Client license helpers — email + webhook + QR activation (no license codes).
- * Browser / SaaS uses Model A: seat email match. Do not claim DrewStack devices.
- * @see HOW_TO_INTEGRATE_LICENSE_OTHER_SYSTEMS.md
- * @see LICENSE_QR_INTEGRATION.md
+ * Client license helpers — email + webhook (no license codes, no device QR).
+ * Browser / SaaS uses Model A: seat email match.
  */
 
 import {
@@ -10,7 +8,6 @@ import {
   LICENSE_STATUS_URL,
   LICENSE_RELEASE_SESSION_URL,
   LICENSE_TAKEOVER_SESSION_URL,
-  LICENSE_QR_CHALLENGE_URL,
 } from '../config/licenseApi';
 import { getLicenseSystemId } from '../config/serverPublicConfig';
 import { getLicensePollSignal, getLicenseSessionId } from '../utils/licenseSession';
@@ -169,22 +166,15 @@ export function isLicenseDataValid(data) {
   if (status && status !== 'active') return false;
   if (!doesLicenseBelongToThisSystem(data)) return false;
   if (data.notOnSeatList === true) return false;
-  // Staff-only: subscription active but no DrewStack device. Patients stay valid.
   if (data.awaitingActivation === true) return false;
   return data.valid === true;
 }
 
 /**
- * Subscription active but no DrewStack device activation yet (informational).
  * @param {object | undefined} data
  */
 export function isAwaitingLicenseActivation(data) {
-  if (!data) return false;
-  if (data.awaitingActivation === true) return true;
-  const status = String(data.subscriptionStatus || '').toLowerCase();
-  if (status !== 'active') return false;
-  if (!doesLicenseBelongToThisSystem(data)) return false;
-  return !hasLicenseActivation(data);
+  return data?.awaitingActivation === true;
 }
 
 /**
@@ -577,43 +567,4 @@ export async function takeOverLicenseSession({ token } = {}) {
     data,
     checkedAt: json.checkedAt || new Date().toISOString(),
   };
-}
-
-/**
- * Mint a DrewStack device-activation QR (server keeps licenseQrSecret).
- * @see LICENSE_QR_INTEGRATION.md
- * @param {{ token: string, ttlSeconds?: number, systemId?: string }} opts
- */
-export async function fetchLicenseQrChallenge({ token, ttlSeconds = 300, systemId } = {}) {
-  if (!token) {
-    throw new Error('Authentication is required to mint a license QR');
-  }
-
-  const json = await licenseRequest(LICENSE_QR_CHALLENGE_URL, {
-    token,
-    method: 'POST',
-    body: {
-      ttlSeconds,
-      ...(systemId ? { systemId } : {}),
-    },
-  });
-
-  const data = json.data || null;
-  if (!data?.qrPayload) {
-    throw new Error(json.message || 'License QR response missing qrPayload');
-  }
-
-  return data;
-}
-
-/**
- * Build a displayable QR image URL for a DrewStack deep-link payload.
- * @param {string} qrPayload
- * @param {number} [size=280]
- */
-export function licenseQrImageUrl(qrPayload, size = 280) {
-  const payload = String(qrPayload || '').trim();
-  if (!payload) return '';
-  const dim = Math.max(120, Math.min(Number(size) || 280, 512));
-  return `https://api.qrserver.com/v1/create-qr-code/?size=${dim}x${dim}&data=${encodeURIComponent(payload)}`;
 }

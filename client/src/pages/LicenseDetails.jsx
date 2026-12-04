@@ -10,7 +10,6 @@ import {
 import {
   CheckCircle,
   CalendarToday,
-  Devices,
   Group,
   Language,
   OpenInNew,
@@ -26,14 +25,11 @@ import {
   getLicenseExpirationSublabel,
   getLicenseLimitations,
   getLicensePlatforms,
-  getSeatActivationCount,
-  getSeatDeviceLimit,
   getSeatEmail,
   isLicenseDataValid,
 } from '../api/license';
 import MessageDialog from '../components/dialogs/MessageDialog';
 import NewSystemButton from '../components/buttons/NewSystemButton';
-import LicenseActivateQr from '../components/LicenseActivateQr';
 
 const paperSx = {
   borderColor: 'divider',
@@ -128,9 +124,6 @@ function LicenseDetails() {
     : systemDetails?.platformSupport;
   const expirationDisplay = formatLicenseExpiration(license);
   const expirationSublabel = getLicenseExpirationSublabel(license) || 'until renewal';
-  const seatLabel = license?.activationCount != null && license?.userLimit != null
-    ? `${license.activationCount} / ${license.userLimit}`
-    : (license?.registeredCount ?? license?.activationCount);
 
   useEffect(() => {
     setErrorDismissed(false);
@@ -259,15 +252,7 @@ function LicenseDetails() {
       </Paper>
 
       <Grid container spacing={2}>
-        <Grid size={{ xs: 6, sm: 3 }}>
-          <StatCard
-            icon={Devices}
-            label="Devices used"
-            value={seatLabel}
-            sublabel="DrewStack activations"
-          />
-        </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
+        <Grid size={{ xs: 6, sm: 4 }}>
           <StatCard
             icon={CalendarToday}
             label="Expires"
@@ -275,7 +260,7 @@ function LicenseDetails() {
             sublabel={expirationSublabel}
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
+        <Grid size={{ xs: 6, sm: 4 }}>
           <StatCard
             icon={Group}
             label="User limit"
@@ -283,7 +268,7 @@ function LicenseDetails() {
             sublabel="per plan"
           />
         </Grid>
-        <Grid size={{ xs: 6, sm: 3 }}>
+        <Grid size={{ xs: 12, sm: 4 }}>
           <StatCard
             icon={Language}
             label="Platform"
@@ -324,15 +309,7 @@ function LicenseDetails() {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <DetailItem
                   label="Your seat"
-                  value={
-                    license?.matchedSeatEmail
-                      ? `${license.matchedSeatEmail}${
-                        license.seatDeviceLimit != null
-                          ? ` · ${license.seatDeviceLimit} device(s)`
-                          : ''
-                      }`
-                      : null
-                  }
+                  value={license?.matchedSeatEmail || null}
                 />
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -414,16 +391,11 @@ function LicenseDetails() {
       {Array.isArray(license?.seatEmails) && license.seatEmails.length > 0 ? (
         <SectionCard title="Seat emails">
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Authorized emails. Activated devices for an email = login slots for that email.
-            {license.userLimit != null
-              ? ` Allocated ${license.devicesAllocated ?? '—'} / ${license.userLimit} plan devices.`
-              : ''}
+            Emails allowed to sign in under this subscription.
           </Typography>
           <Stack spacing={1}>
             {license.seatEmails.map((seat) => {
               const seatEmail = getSeatEmail(seat);
-              const deviceLimit = getSeatDeviceLimit(seat);
-              const used = getSeatActivationCount(seat, license);
               const displayName = typeof seat === 'object' ? String(seat?.displayName || '').trim() : '';
               const isMine = seatEmail
                 === String(license?.matchedSeatEmail || '').trim().toLowerCase();
@@ -446,22 +418,15 @@ function LicenseDetails() {
                       </Typography>
                     ) : null}
                   </Box>
-                  <Chip
-                    size="small"
-                    color={used >= deviceLimit ? 'warning' : 'default'}
-                    variant="outlined"
-                    label={`${used} / ${deviceLimit} login${deviceLimit === 1 ? '' : 's'}`}
-                  />
+                  {isMine ? (
+                    <Chip size="small" variant="outlined" label="You" />
+                  ) : null}
                 </Stack>
               );
             })}
           </Stack>
         </SectionCard>
       ) : null}
-
-      <SectionCard title="Device activation QR">
-        <LicenseActivateQr enabled={isSubscriptionActive} />
-      </SectionCard>
 
       {platforms.length > 0 && (
         <SectionCard title="Platforms">
@@ -490,42 +455,6 @@ function LicenseDetails() {
           </Stack>
         </SectionCard>
       )}
-
-      {Array.isArray(license?.activations) && license.activations.length > 0 ? (
-        <SectionCard title="Activated desktops">
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            Devices from DrewStack QR / Activator (no hardware fingerprints). Online means a heartbeat within about 2 minutes.
-          </Typography>
-          <Stack spacing={1.25}>
-            {license.activations.map((device) => (
-              <Stack
-                key={device.id || device.desktopName}
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                spacing={1}
-              >
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2" fontWeight={600} noWrap>
-                    {device.desktopName || device.id || 'Device'}
-                  </Typography>
-                  {device.email ? (
-                    <Typography variant="caption" color="text.secondary" noWrap>
-                      {device.email}
-                    </Typography>
-                  ) : null}
-                </Box>
-                <Chip
-                  size="small"
-                  label={device.online ? 'Online' : 'Offline'}
-                  color={device.online ? 'success' : 'default'}
-                  variant={device.online ? 'filled' : 'outlined'}
-                />
-              </Stack>
-            ))}
-          </Stack>
-        </SectionCard>
-      ) : null}
 
       {license?.note && (
         <Typography

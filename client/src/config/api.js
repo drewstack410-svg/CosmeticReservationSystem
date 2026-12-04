@@ -1,8 +1,7 @@
 /**
- * API configuration from env
- * VITE_VERCEL = "true" | "false" — remote API (VITE_API_URL) vs local server
- * VITE_API_URL = remote base URL, used only when VITE_VERCEL=true
- * VITE_API_PORT = local server port when VITE_VERCEL=false (default 5000)
+ * API configuration from env.
+ * Local dev (vite) talks to localhost. A production build never uses localhost:
+ * it uses VITE_API_URL when that value is a remote URL, otherwise the hosted API.
  */
 
 import {
@@ -11,20 +10,26 @@ import {
   retryRefreshToken,
 } from '../services/sessionBridge';
 
-export const IS_VERCEL = import.meta.env.VITE_VERCEL === 'true';
+const PRODUCTION_API_URL = 'https://pose-aesthetic-clinic-server.vercel.app';
+
+function isLocalUrl(url) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url);
+}
 
 const getApiBaseUrl = () => {
-  if (IS_VERCEL) {
-    const envUrl = import.meta.env.VITE_API_URL;
-    if (!envUrl) {
-      console.warn('[api] VITE_API_URL is not set while VITE_VERCEL=true');
-      return '';
-    }
-    return String(envUrl).replace(/\/$/, '');
+  const envUrl = String(import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+  const forceRemote = import.meta.env.VITE_VERCEL === 'true';
+
+  if (import.meta.env.DEV && !forceRemote) {
+    const port = import.meta.env.VITE_API_PORT || '5000';
+    return `http://localhost:${port}`;
   }
 
-  const port = import.meta.env.VITE_API_PORT || '5000';
-  return `http://localhost:${port}`;
+  if (envUrl && !isLocalUrl(envUrl)) {
+    return envUrl;
+  }
+
+  return PRODUCTION_API_URL;
 };
 
 export const API_BASE_URL = getApiBaseUrl();

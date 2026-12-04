@@ -73,8 +73,10 @@ function getRecordPeriodEnd(record) {
 function isRecordExpired(record) {
   if (!record) return false;
   const status = String(record.status || '').toLowerCase();
-  if (status === 'expired') return true;
-  if (status && status !== 'active') return true;
+  if (status === 'expired' || status === 'cancelled' || status === 'canceled') return true;
+  if (status === 'pending' || status === 'active' || !status) {
+    // Lifetime licenses stay pending until an email is activated. That is not expiry.
+  } else if (status && status !== 'active') return true;
 
   const expiration = getRecordPeriodEnd(record);
   if (!expiration) return false;
@@ -83,15 +85,23 @@ function isRecordExpired(record) {
 
 function hasActivatedSeat(record) {
   if (!record) return false;
-  if (Array.isArray(record.activations) && record.activations.length > 0) return true;
-  const count = Number(record.activationCount);
-  return Number.isFinite(count) && count > 0;
+  if (Array.isArray(record.activations) && record.activations.some(isActivationRecordActive)) return true;
+  return false;
+}
+
+function isActivationRecordActive(entry) {
+  if (!entry) return false;
+  const status = String(entry.status || '').toLowerCase();
+  if (status === 'pending' || status === 'revoked') return false;
+  if (entry.activated === false || entry.revokedAt) return false;
+  return Boolean(entry.email);
 }
 
 function isSubscriptionActiveStatus(record) {
   if (!record) return false;
   if (!belongsToThisSystem(record)) return false;
-  if (String(record.status || '').toLowerCase() !== 'active') return false;
+  const status = String(record.status || '').toLowerCase();
+  if (status !== 'active' && status !== 'pending') return false;
   if (isRecordExpired(record)) return false;
   return true;
 }
@@ -130,7 +140,7 @@ function activationsForEmail(loginEmail, record) {
 }
 
 function activationCountForEmail(loginEmail, record) {
-  return activationsForEmail(loginEmail, record).length;
+  return activationsForEmail(loginEmail, record).filter(isActivationRecordActive).length;
 }
 
 function hasActivatedSeatForEmail(loginEmail, record) {
@@ -141,13 +151,12 @@ function hasActivatedSeatForEmail(loginEmail, record) {
 }
 
 /**
- * Staff access: active subscription + authorized email + Activator / QR device(s).
- * Login slots for an email = number of DrewStack activations for that email.
+ * Staff access: active subscription and an authorized seat email.
+ * Device QR activation is not required.
  */
 function isLicensedForEmail(loginEmail, record) {
   if (!isSubscriptionActiveStatus(record)) return false;
-  if (!findSeat(loginEmail, record)) return false;
-  return hasActivatedSeatForEmail(loginEmail, record);
+  return Boolean(findSeat(loginEmail, record));
 }
 
 /** Clinic has an active subscription (used for patient/customer access). */
@@ -155,10 +164,8 @@ function isClinicLicensed(record) {
   return isSubscriptionActiveStatus(record);
 }
 
-function isAwaitingActivation(record, loginEmail = '') {
-  if (!isSubscriptionActiveStatus(record)) return false;
-  if (loginEmail) return !hasActivatedSeatForEmail(loginEmail, record);
-  return !hasActivatedSeat(record);
+function isAwaitingActivation() {
+  return false;
 }
 
 function isCustomerRole(role) {
@@ -263,8 +270,8 @@ async function buildResolveResult(record, {
   const email = subscriptionLicenseModel.normalizeEmail(loginEmail);
   const seat = email ? findSeat(email, record) : null;
   const clinicActive = isClinicLicensed(record);
-  const awaitingActivation = Boolean(seat) && isAwaitingActivation(record, email);
-  const loginSlots = email ? activationCountForEmail(email, record) : 0;
+  const awaitingActivation = false;
+  const loginSlots = email ? 1 : 0;
   const isCustomer = isCustomerRole(role);
 
   let licensed = false;
@@ -275,31 +282,12 @@ async function buildResolveResult(record, {
     if (!email) {
       licensed = false;
     } else if (isCustomer) {
-      // Patients use the clinic product; they do not consume Activator login slots.
       licensed = true;
     } else if (!seat) {
       licensed = false;
-    } else if (awaitingActivation || loginSlots <= 0) {
-      licensed = false;
-    } else if (sessionId) {
-      const claim = await licenseLoginSessionModel.claimLoginSlot({
-        sessionId,
-        email,
-        uid,
-        loginSlots,
-      });
-      activeLogins = claim.activeCount;
-      if (claim.ok) {
-        licensed = true;
-      } else if (claim.reason === 'device_limit_full') {
-        deviceLimitFull = true;
-        licensed = false;
-      } else {
-        licensed = false;
-      }
     } else {
-      // No browser session id yet — allow based on activations; client will claim next poll.
-      licensed = loginSlots > 0;
+      licensed = true;
+      activeLogins = 1;
     }
   }
 
@@ -749,140 +737,6 @@ async function deactivateDeviceSeat({
   return drewstackRequest('/api/systems/licenses/deactivate', payload);
 }
 
-function getLicenseQrSecret() {
-  return String(
-    process.env.LICENSE_QR_SECRET
-    || process.env.LICENSE_QR_HMAC_SECRET
-    || '',
-  ).trim();
-}
-
-function getLicenseQrTtlSeconds(requested) {
-  const fallback = Number(process.env.LICENSE_QR_TTL_SECONDS) || 300;
-  const raw = requested != null ? Number(requested) : fallback;
-  if (!Number.isFinite(raw)) return 300;
-  return Math.min(Math.max(Math.floor(raw), 60), 900);
-}
-
-/**
- * Self-signed QR payload (LICENSE_QR_INTEGRATION.md §3).
- * Prefer mintLicenseQrChallenge (server pre-registers nonce).
- */
-function buildLicenseQrPayloadLocal({
-  systemId = LICENSE_SYSTEM_ID,
-  licenseQrSecret = getLicenseQrSecret(),
-  ttlSeconds = getLicenseQrTtlSeconds(),
-} = {}) {
-  const sid = String(systemId || '').trim();
-  const secret = String(licenseQrSecret || '').trim();
-  if (!sid) {
-    const err = new Error('LICENSE_SYSTEM_ID is required to mint a license QR');
-    err.status = 500;
-    throw err;
-  }
-  if (!secret) {
-    const err = new Error(
-      'LICENSE_QR_SECRET (or LICENSE_QR_HMAC_SECRET) is required. Rotate a secret in DrewStack and store it on this server only.',
-    );
-    err.status = 503;
-    err.code = 'LICENSE_QR_SECRET_MISSING';
-    throw err;
-  }
-
-  const crypto = require('crypto');
-  const nonce = crypto.randomUUID();
-  const exp = Math.floor(Date.now() / 1000) + getLicenseQrTtlSeconds(ttlSeconds);
-  const canonical = `${sid}\n${nonce}\n${exp}`;
-  const sig = crypto.createHmac('sha256', secret).update(canonical).digest('hex');
-  const qs = new URLSearchParams({
-    systemId: sid,
-    nonce,
-    exp: String(exp),
-    sig,
-  });
-  const qrPayload = `drewstack://license/scan?${qs.toString()}`;
-  return {
-    systemId: sid,
-    nonce,
-    exp,
-    expiresAt: new Date(exp * 1000).toISOString(),
-    ttlSeconds: getLicenseQrTtlSeconds(ttlSeconds),
-    qrPayload,
-    deepLink: qrPayload,
-    source: 'local',
-  };
-}
-
-/**
- * Mint a signed license QR via DrewStack (recommended).
- * Falls back to local HMAC signing if the remote challenge endpoint is unavailable
- * but a secret is configured.
- * @see LICENSE_QR_INTEGRATION.md
- */
-async function mintLicenseQrChallenge({
-  systemId = LICENSE_SYSTEM_ID,
-  ttlSeconds,
-} = {}) {
-  const sid = String(systemId || LICENSE_SYSTEM_ID || '').trim();
-  const secret = getLicenseQrSecret();
-  const ttl = getLicenseQrTtlSeconds(ttlSeconds);
-
-  if (!sid) {
-    const err = new Error('LICENSE_SYSTEM_ID is required to mint a license QR');
-    err.status = 500;
-    throw err;
-  }
-  if (!secret) {
-    const err = new Error(
-      'LICENSE_QR_SECRET (or LICENSE_QR_HMAC_SECRET) is required. Rotate a secret in DrewStack Admin and store it on this server only.',
-    );
-    err.status = 503;
-    err.code = 'LICENSE_QR_SECRET_MISSING';
-    throw err;
-  }
-
-  try {
-    const json = await drewstackRequest(
-      '/api/systems/licenses/qr-challenge',
-      { systemId: sid, ttlSeconds: ttl },
-      { headers: { 'X-DrewStack-License-Key': secret } },
-    );
-    const data = json?.data && typeof json.data === 'object' ? json.data : {};
-    const qrPayload = String(data.qrPayload || data.deepLink || '').trim();
-    if (!qrPayload) {
-      const err = new Error('DrewStack QR challenge response missing qrPayload');
-      err.status = 502;
-      throw err;
-    }
-    return {
-      systemId: String(data.systemId || sid).trim(),
-      systemName: String(data.systemName || '').trim(),
-      nonce: String(data.nonce || '').trim(),
-      exp: data.exp != null ? Number(data.exp) : null,
-      expiresAt: data.expiresAt || (data.exp != null
-        ? new Date(Number(data.exp) * 1000).toISOString()
-        : null),
-      ttlSeconds: data.ttlSeconds != null ? Number(data.ttlSeconds) : ttl,
-      qrPayload,
-      deepLink: String(data.deepLink || qrPayload).trim(),
-      source: 'drewstack',
-    };
-  } catch (err) {
-    if (err?.code === 'LICENSE_QR_SECRET_MISSING') throw err;
-    try {
-      const local = buildLicenseQrPayloadLocal({
-        systemId: sid,
-        licenseQrSecret: secret,
-        ttlSeconds: ttl,
-      });
-      local.warning = err.message || 'DrewStack qr-challenge unavailable; used local signature';
-      return local;
-    } catch (_) {
-      throw err;
-    }
-  }
-}
-
 module.exports = {
   getLicenseSystemId,
   belongsToThisSystem,
@@ -901,9 +755,6 @@ module.exports = {
   resolveLicense,
   liveVerifyByEmail,
   deactivateDeviceSeat,
-  mintLicenseQrChallenge,
-  buildLicenseQrPayloadLocal,
-  getLicenseQrSecret,
   fetchSystemPricingPlans,
   syncRecordFromLivePlan,
   releaseLoginSession: licenseLoginSessionModel.releaseLoginSlot,

@@ -7,7 +7,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import DevicesOther from '@mui/icons-material/DevicesOther';
+import VpnKey from '@mui/icons-material/VpnKey';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useLicense } from '../contexts/LicenseContext';
@@ -15,12 +15,10 @@ import { isCustomerRole } from '../api/roles';
 import { useCapstone } from '../config/capstone';
 import MessageDialog from '../components/dialogs/MessageDialog';
 import NewSystemButton from '../components/buttons/NewSystemButton';
-import LicenseActivateQr from '../components/LicenseActivateQr';
 import { resolveAppUser } from '../utils/resolveAppUser';
 import {
   formatLimitationValue,
   getLicenseLimitations,
-  takeOverLicenseSession,
 } from '../api/license';
 
 function resolvePostLicensePath(from, { success } = {}) {
@@ -56,8 +54,8 @@ function statusCopy({
   }
   if (awaitingActivation) {
     return {
-      title: 'Device not activated',
-      body: `${systemName} is active. Scan the QR with DrewStack to unlock the dashboard.`,
+      title: 'License not active',
+      body: `${systemName} is not active for this email yet.`,
     };
   }
   return {
@@ -69,7 +67,7 @@ function statusCopy({
 function License() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentUser, token, loading: authLoading } = useAuth();
+  const { currentUser, loading: authLoading } = useAuth();
   const {
     isLicensed,
     isExpired,
@@ -80,12 +78,9 @@ function License() {
     loading,
     statusReady,
     error: licenseError,
-    refreshLicense,
   } = useLicense();
   const { isCapstone } = useCapstone();
   const [errorDismissed, setErrorDismissed] = useState(false);
-  const [takingOver, setTakingOver] = useState(false);
-  const [takeOverError, setTakeOverError] = useState('');
   const [isEndUser, setIsEndUser] = useState(false);
   const [roleReady, setRoleReady] = useState(false);
 
@@ -168,23 +163,6 @@ function License() {
     );
   }
 
-  const handleUseThisDevice = async () => {
-    if (!token || takingOver) return;
-    setTakingOver(true);
-    setTakeOverError('');
-    try {
-      const result = await takeOverLicenseSession({ token });
-      if (!result.licensed) {
-        throw new Error('This device still could not take a login slot.');
-      }
-      await refreshLicense({ silent: false, live: false });
-    } catch (err) {
-      setTakeOverError(err?.message || 'Could not free the login slot.');
-    } finally {
-      setTakingOver(false);
-    }
-  };
-
   const email = String(currentUser.email || '').trim();
   const systemName = licenseProfile?.systemName || licenseProfile?.systemDetails?.name || 'Cosmetic Reservation System';
   const planName = licenseProfile?.plan || licenseProfile?.planDetails?.name || '';
@@ -197,7 +175,6 @@ function License() {
     licenseProfile,
   });
   const showAccount = Boolean(email || planName || licenseProfile?.ownerEmail);
-  const twoColumn = Boolean(awaitingActivation);
   const limitations = getLicenseLimitations(licenseProfile);
 
   return (
@@ -217,7 +194,7 @@ function License() {
         variant="outlined"
         sx={{
           width: '100%',
-          maxWidth: twoColumn ? 860 : 440,
+          maxWidth: 440,
           p: { xs: 3, sm: 4 },
           borderRadius: 3,
           borderColor: 'divider',
@@ -239,7 +216,7 @@ function License() {
                 color: 'error.main',
               }}
             >
-              <DevicesOther sx={{ fontSize: 30 }} />
+              <VpnKey sx={{ fontSize: 30 }} />
             </Box>
             <Box>
               <Typography variant="h5" fontWeight={700} gutterBottom>
@@ -258,188 +235,72 @@ function License() {
             onClose={() => setErrorDismissed(true)}
           />
 
-          {twoColumn ? (
+          {showAccount ? (
             <Box
               sx={{
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1.15fr)' },
-                gap: 2,
-                alignItems: 'stretch',
+                width: '100%',
+                p: 1.75,
+                borderRadius: 2,
+                bgcolor: 'action.hover',
+                border: '1px solid',
+                borderColor: 'divider',
               }}
             >
-              {showAccount ? (
-                <Box
-                  sx={{
-                    p: 2,
-                    borderRadius: 2,
-                    bgcolor: 'action.hover',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    height: '100%',
-                  }}
-                >
-                  <Stack spacing={1.25}>
-                    <Typography variant="subtitle2" fontWeight={700}>
-                      Account
+              <Stack spacing={1}>
+                {email ? (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      Signed in
                     </Typography>
-                    {email ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Signed in
+                    <Typography variant="body2" fontWeight={700} sx={{ wordBreak: 'break-all' }}>
+                      {email}
+                    </Typography>
+                  </Box>
+                ) : null}
+                {licenseProfile?.ownerEmail ? (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      Owner
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-all' }}>
+                      {licenseProfile.ownerEmail}
+                    </Typography>
+                  </Box>
+                ) : null}
+                {planName ? (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      Plan
+                    </Typography>
+                    <Typography variant="body2" fontWeight={600}>
+                      {planName}
+                    </Typography>
+                  </Box>
+                ) : null}
+                {limitations.length > 0 ? (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
+                      Plan limitations
+                    </Typography>
+                    <Stack spacing={0.5}>
+                      {limitations.map((item) => (
+                        <Typography
+                          key={`${item.name}-${String(item.value)}`}
+                          variant="body2"
+                          sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}
+                        >
+                          <Box component="span" color="text.secondary">{item.name}</Box>
+                          <Box component="span" fontWeight={600}>{formatLimitationValue(item)}</Box>
                         </Typography>
-                        <Typography variant="body2" fontWeight={700} sx={{ wordBreak: 'break-all' }}>
-                          {email}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {licenseProfile?.ownerEmail ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Owner
-                        </Typography>
-                        <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-all' }}>
-                          {licenseProfile.ownerEmail}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {planName ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Plan
-                        </Typography>
-                        <Typography variant="body2" fontWeight={600}>
-                          {planName}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {limitations.length > 0 ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-                          Plan limitations
-                        </Typography>
-                        <Stack spacing={0.5}>
-                          {limitations.map((item) => (
-                            <Typography
-                              key={`${item.name}-${String(item.value)}`}
-                              variant="body2"
-                              sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}
-                            >
-                              <Box component="span" color="text.secondary">{item.name}</Box>
-                              <Box component="span" fontWeight={600}>{formatLimitationValue(item)}</Box>
-                            </Typography>
-                          ))}
-                        </Stack>
-                      </Box>
-                    ) : null}
-                  </Stack>
-                </Box>
-              ) : (
-                <Box />
-              )}
-
-              <Box
-                sx={{
-                  p: 2,
-                  borderRadius: 2,
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  bgcolor: 'background.paper',
-                  height: '100%',
-                }}
-              >
-                <LicenseActivateQr
-                  dense
-                  compact
-                  title="Scan to activate"
-                  enabled
-                />
-              </Box>
+                      ))}
+                    </Stack>
+                  </Box>
+                ) : null}
+              </Stack>
             </Box>
-          ) : (
-            <>
-              {showAccount ? (
-                <Box
-                  sx={{
-                    width: '100%',
-                    p: 1.75,
-                    borderRadius: 2,
-                    bgcolor: 'action.hover',
-                    border: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  <Stack spacing={1}>
-                    {email ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Signed in
-                        </Typography>
-                        <Typography variant="body2" fontWeight={700} sx={{ wordBreak: 'break-all' }}>
-                          {email}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {licenseProfile?.ownerEmail ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Owner
-                        </Typography>
-                        <Typography variant="body2" fontWeight={600} sx={{ wordBreak: 'break-all' }}>
-                          {licenseProfile.ownerEmail}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {planName ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          Plan
-                        </Typography>
-                        <Typography variant="body2" fontWeight={600}>
-                          {planName}
-                        </Typography>
-                      </Box>
-                    ) : null}
-                    {limitations.length > 0 ? (
-                      <Box>
-                        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.75 }}>
-                          Plan limitations
-                        </Typography>
-                        <Stack spacing={0.5}>
-                          {limitations.map((item) => (
-                            <Typography
-                              key={`${item.name}-${String(item.value)}`}
-                              variant="body2"
-                              sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}
-                            >
-                              <Box component="span" color="text.secondary">{item.name}</Box>
-                              <Box component="span" fontWeight={600}>{formatLimitationValue(item)}</Box>
-                            </Typography>
-                          ))}
-                        </Stack>
-                      </Box>
-                    ) : null}
-                  </Stack>
-                </Box>
-              ) : null}
-            </>
-          )}
+          ) : null}
 
           <Stack spacing={1.25} sx={{ width: '100%' }}>
-            {deviceLimitFull ? (
-              <Button
-                variant="contained"
-                fullWidth
-                disabled={takingOver || !token}
-                onClick={handleUseThisDevice}
-              >
-                {takingOver ? 'Freeing login slot…' : 'Use this device'}
-              </Button>
-            ) : null}
-            {takeOverError ? (
-              <Typography variant="body2" color="error" textAlign="center">
-                {takeOverError}
-              </Typography>
-            ) : null}
             <NewSystemButton fullWidth />
             <Button variant="text" onClick={() => navigate('/')}>
               Back to home

@@ -337,32 +337,6 @@ async function releaseSession(req, res) {
   }
 }
 
-/**
- * POST /api/licenses/qr-challenge — mint DrewStack activation QR for this system.
- * @see LICENSE_QR_INTEGRATION.md
- */
-async function mintQrChallenge(req, res) {
-  try {
-    const ttlSeconds = req?.body?.ttlSeconds;
-    const systemId = String(req?.body?.systemId || '').trim() || undefined;
-    const data = await licenseService.mintLicenseQrChallenge({
-      systemId,
-      ttlSeconds,
-    });
-    return res.json({
-      success: true,
-      data,
-    });
-  } catch (err) {
-    return res.status(err.status || 500).json({
-      success: false,
-      message: err.message || 'Failed to mint license QR',
-      code: err.code || undefined,
-      data: err.data || null,
-    });
-  }
-}
-
 module.exports = {
   getStatus,
   refresh,
@@ -370,5 +344,4 @@ module.exports = {
   deactivate,
   releaseSession,
   takeOverSession,
-  mintQrChallenge,
 };

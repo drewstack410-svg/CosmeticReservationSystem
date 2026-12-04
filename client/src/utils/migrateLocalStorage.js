@@ -1,5 +1,4 @@
 import { fetchInstallation, updateInstallation } from '../api/installation';
-import { resolveClientDevice } from '../api/devices';
 
 const LEGACY_LICENSE_KEYS = [
   'labamove_license_code',
@@ -109,7 +108,7 @@ let migrationPromise = null;
 
 /**
  * Migrate legacy browser storage into Firestore.
- * License → installation doc; device identity → per-client devices collection.
+ * License and session values → installation doc.
  */
 export function migrateLegacyLocalStorageToDatabase() {
   if (migrationPromise) {
@@ -132,18 +131,6 @@ export function migrateLegacyLocalStorageToDatabase() {
       readLegacyValue(LEGACY_SESSION_EXPIRES_KEYS) || dstV1.sessionExpiresAt,
     );
 
-    const legacyDeviceId = readLegacyValue(LEGACY_DEVICE_ID_KEYS)
-      || installation?.deviceId
-      || '';
-    const legacyDeviceMac = readLegacyValue(LEGACY_DEVICE_MAC_KEYS)
-      || dstV1.deviceMac
-      || installation?.deviceMac
-      || '';
-    const legacyDeviceName = readLegacyValue(LEGACY_DEVICE_NAME_KEYS)
-      || dstV1.deviceName
-      || installation?.deviceName
-      || '';
-
     const installationPatch = {};
     if (licenseCode) {
       installationPatch.licenseCode = licenseCode.replace(/\D/g, '').slice(0, 16);
@@ -158,13 +145,6 @@ export function migrateLegacyLocalStorageToDatabase() {
     if (Object.keys(installationPatch).length > 0) {
       await updateInstallation(installationPatch);
     }
-
-    await resolveClientDevice({
-      deviceId: legacyDeviceId,
-      deviceMac: legacyDeviceMac,
-      deviceName: legacyDeviceName,
-      force: true,
-    });
   })()
     .catch((err) => {
       console.warn('Installation storage migration failed:', err.message);

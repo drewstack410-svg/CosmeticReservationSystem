@@ -23,14 +23,21 @@ function normalizeEmail(email) {
 
 function normalizeActivations(list) {
   if (!Array.isArray(list)) return [];
-  return list.map((item) => ({
-    id: String(item?.id || '').trim(),
-    email: normalizeEmail(item?.email),
-    desktopName: String(item?.desktopName || item?.computerName || item?.hostname || item?.deviceName || '').trim(),
-    registeredAt: item?.registeredAt || null,
-    online: Boolean(item?.online),
-    // Fingerprints stay on DrewStack — never persist webhook/verify hashes here.
-  })).filter((item) => item.id || item.desktopName || item.email);
+  return list.map((item) => {
+    const status = String(item?.status || '').trim().toLowerCase();
+    const pending = status === 'pending' || item?.activated === false;
+    const revoked = status === 'revoked' || Boolean(item?.revokedAt);
+    return {
+      id: String(item?.id || '').trim(),
+      email: normalizeEmail(item?.email),
+      desktopName: String(item?.desktopName || item?.computerName || item?.hostname || item?.deviceName || '').trim(),
+      registeredAt: item?.registeredAt || item?.activatedAt || null,
+      activatedAt: item?.activatedAt || null,
+      status: pending ? 'pending' : revoked ? 'revoked' : 'active',
+      activated: !pending && !revoked,
+      online: Boolean(item?.online),
+    };
+  }).filter((item) => item.id || item.desktopName || item.email);
 }
 
 function activationMatches(left, right) {

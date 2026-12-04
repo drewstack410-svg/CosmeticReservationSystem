@@ -20,7 +20,6 @@ const authRoutes = require('./routes/authRoutes');
 const licenseRoutes = require('./routes/licenseRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const installationRoutes = require('./routes/installationRoutes');
-const deviceRoutes = require('./routes/deviceRoutes');
 const downloadRoutes = require('./routes/downloadRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const paymentRoutes = require('./routes/payments');
@@ -133,8 +132,6 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/installation', installationRoutes);
-app.use('/api/devices', deviceRoutes);
-
 // Licensing (DrewStack Model A — webhook + seat emails + login slots)
 app.use('/api/licenses', licenseRoutes);
 app.post('/hooks/drewstack', licenseRoutes.handleDrewStackWebhook);
