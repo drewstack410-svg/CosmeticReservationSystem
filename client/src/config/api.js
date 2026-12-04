@@ -10,7 +10,7 @@ import {
   retryRefreshToken,
 } from '../services/sessionBridge';
 
-const PRODUCTION_API_URL = 'https://pose-aesthetic-clinic-server.vercel.app';
+const PRODUCTION_API_URL = 'https://cosmetic-reservation-system-6m6u.vercel.app';
 
 function isLocalUrl(url) {
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url);
