@@ -328,8 +328,31 @@ async function buildResolveResult(record, {
  * Staff: must match seatEmails (legacy fallback: ownerEmail).
  * Patients (customer role): licensed when clinic subscription is active.
  */
+async function pullLicenseFromDrewStack(email) {
+  const normalized = subscriptionLicenseModel.normalizeEmail(email);
+  if (!normalized || !LICENSE_SYSTEM_ID) return null;
+  try {
+    const json = await drewstackGet(
+      `/api/systems/${encodeURIComponent(LICENSE_SYSTEM_ID)}/license?email=${encodeURIComponent(normalized)}`,
+    );
+    const subscription = json?.data?.subscription;
+    if (!subscription?.ownerEmail) return null;
+    return subscriptionLicenseModel.upsertFromSubscription({
+      subscription,
+      activations: json.data.activations,
+      event: 'subscription.activation',
+    });
+  } catch (err) {
+    console.warn('DrewStack license lookup failed:', err.message);
+    return null;
+  }
+}
+
 async function resolveLicense({ email = '', role = '', sessionId = '', uid = '' } = {}) {
   const normalizedEmail = subscriptionLicenseModel.normalizeEmail(email);
+  if (normalizedEmail) {
+    await pullLicenseFromDrewStack(normalizedEmail);
+  }
   const all = await subscriptionLicenseModel.findAll();
   const forSystem = all.filter((item) => belongsToThisSystem(item));
   const activeForSystem = forSystem.filter((item) => isSubscriptionActiveStatus(item));
