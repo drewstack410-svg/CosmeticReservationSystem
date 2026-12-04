@@ -7,10 +7,10 @@ import { useCapstone } from '../../config/capstone';
 
 function DownloadGuard({ children }) {
   const { licenseProfile, statusReady } = useLicense();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
 
-  // Capstone demos always expose the download page (server-hosted installers).
-  if (isCapstone) {
+  // Capstone demos and a disabled license always expose the download page.
+  if (isCapstone || !licensingEnabled) {
     return children;
   }
 

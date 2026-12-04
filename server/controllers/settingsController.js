@@ -5,7 +5,7 @@
 const crypto = require('crypto');
 const settingsModel = require('../models/settings');
 const { isCapstone } = require('../config/capstone');
-const { getLicenseSystemId } = require('../config/license');
+const { getLicenseSystemId, isLicensingEnabled } = require('../config/license');
 const { isAdminRole } = require('../middleware/requireRole');
 const { clearTransporterCache, isEmailConfigured, sendPasswordResetOtpEmail } = require('../services/emailService');
 
@@ -124,6 +124,7 @@ async function getPublicSettings(req, res) {
         termsAndConditions: sanitizeTermsAndConditions(settings?.termsAndConditions),
         legalContent: sanitizeLegalContent(settings?.legalContent),
         isCapstone: isCapstone(),
+        licensingEnabled: isLicensingEnabled(),
         licenseSystemId: getLicenseSystemId(),
       },
     });

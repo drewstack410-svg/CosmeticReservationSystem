@@ -58,17 +58,18 @@ function snapshotAccess({
 }
 
 export function LicenseProvider({ children }) {
-  const { isCapstone } = useCapstone();
+  const { isCapstone: capstoneMode, licensingEnabled } = useCapstone();
+  const skipLicense = capstoneMode || licensingEnabled === false;
   const { currentUser, token, loading: authLoading } = useAuth();
-  const [license, setLicense] = useState(isCapstone ? CAPSTONE_LICENSE : null);
-  const [licenseProfile, setLicenseProfile] = useState(isCapstone ? CAPSTONE_LICENSE : null);
+  const [license, setLicense] = useState(skipLicense ? CAPSTONE_LICENSE : null);
+  const [licenseProfile, setLicenseProfile] = useState(skipLicense ? CAPSTONE_LICENSE : null);
   const [isExpired, setIsExpired] = useState(false);
   const [awaitingActivation, setAwaitingActivation] = useState(false);
   const [notOnSeatList, setNotOnSeatList] = useState(false);
   const [deviceLimitFull, setDeviceLimitFull] = useState(false);
-  const [loading, setLoading] = useState(!isCapstone);
+  const [loading, setLoading] = useState(!skipLicense);
   /** False until the latest auth identity has a completed license status fetch. */
-  const [statusReady, setStatusReady] = useState(isCapstone);
+  const [statusReady, setStatusReady] = useState(skipLicense);
   const [error, setError] = useState('');
   const [lastCheckedAt, setLastCheckedAt] = useState(null);
   const inFlightRef = useRef(false);
@@ -165,7 +166,7 @@ export function LicenseProvider({ children }) {
   }, [applyExpiredLicense]);
 
   const refreshLicense = useCallback(async ({ silent = false, live = false, authToken } = {}) => {
-    if (isCapstone) {
+    if (skipLicense) {
       setLicense(CAPSTONE_LICENSE);
       setLicenseProfile(CAPSTONE_LICENSE);
       setIsExpired(false);
@@ -381,11 +382,11 @@ export function LicenseProvider({ children }) {
         if (!silent) setLoading(false);
       }
     }
-  }, [applyLicense, applyExpiredLicense, flushReadyWaiters, isCapstone]);
+  }, [applyLicense, applyExpiredLicense, flushReadyWaiters, skipLicense]);
 
   // Reload when the signed-in identity changes. Token refreshes stay silent.
   useEffect(() => {
-    if (isCapstone) {
+    if (skipLicense) {
       setStatusReady(true);
       setLoading(false);
       return undefined;
@@ -413,17 +414,17 @@ export function LicenseProvider({ children }) {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, currentUser?.uid, refreshLicense, isCapstone]);
+  }, [authLoading, currentUser?.uid, refreshLicense, skipLicense]);
 
   const silentRefresh = useCallback(() => {
-    if (isCapstone) return;
+    if (skipLicense) return;
     if (authRef.current.authLoading) return;
     refreshLicense({ silent: true, live: false });
-  }, [refreshLicense, isCapstone]);
+  }, [refreshLicense, skipLicense]);
 
   useRealtimeReload(silentRefresh, {
     intervalMs: LICENSE_POLL_MS,
-    enabled: !isCapstone && !authLoading,
+    enabled: !skipLicense && !authLoading,
   });
 
   /**
@@ -431,7 +432,7 @@ export function LicenseProvider({ children }) {
    * and wait until state is applied before navigating.
    */
   const resolveLicenseAccess = useCallback(async ({ authToken, live = false } = {}) => {
-    if (isCapstone) {
+    if (skipLicense) {
       return snapshotAccess({
         licensed: true,
         expired: false,
@@ -449,13 +450,13 @@ export function LicenseProvider({ children }) {
       live,
       authToken: authToken || token,
     });
-  }, [refreshLicense, token, isCapstone]);
+  }, [refreshLicense, token, skipLicense]);
 
   /** Wait until the current auth identity has a settled license status. */
   const waitForLicenseReady = useCallback(() => {
-    if (isCapstone || statusReady) {
+    if (skipLicense || statusReady) {
       return Promise.resolve(snapshotAccess({
-        licensed: Boolean(license) || isCapstone,
+        licensed: Boolean(license) || skipLicense,
         expired: isExpired,
         awaitingActivation,
         notOnSeatList,
@@ -475,11 +476,11 @@ export function LicenseProvider({ children }) {
     notOnSeatList,
     deviceLimitFull,
     licenseProfile,
-    isCapstone,
+    skipLicense,
   ]);
 
   const checkLicenseWithEmail = useCallback(async () => {
-    if (isCapstone) {
+    if (skipLicense) {
       setLicense(CAPSTONE_LICENSE);
       setLicenseProfile(CAPSTONE_LICENSE);
       setIsExpired(false);
@@ -569,13 +570,13 @@ export function LicenseProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [applyLicense, applyExpiredLicense, token, licenseProfile, isCapstone]);
+  }, [applyLicense, applyExpiredLicense, token, licenseProfile, skipLicense]);
 
   const clearLicense = useCallback(async () => {
-    if (!isCapstone && token) {
+    if (!skipLicense && token) {
       await releaseLicenseSession({ token });
     }
-    if (isCapstone) {
+    if (skipLicense) {
       setLicense(CAPSTONE_LICENSE);
       setLicenseProfile(CAPSTONE_LICENSE);
       setIsExpired(false);
@@ -593,21 +594,21 @@ export function LicenseProvider({ children }) {
     setNotOnSeatList(false);
     setDeviceLimitFull(false);
     setError('');
-  }, [token, isCapstone]);
+  }, [token, skipLicense]);
 
   const value = useMemo(
     () => ({
-      license: isCapstone ? CAPSTONE_LICENSE : license,
-      licenseProfile: isCapstone ? CAPSTONE_LICENSE : licenseProfile,
-      isExpired: isCapstone ? false : isExpired,
-      awaitingActivation: isCapstone ? false : awaitingActivation,
-      notOnSeatList: isCapstone ? false : notOnSeatList,
-      deviceLimitFull: isCapstone ? false : deviceLimitFull,
-      loading: isCapstone ? false : (authLoading || loading || !statusReady),
-      statusReady: isCapstone ? true : statusReady,
-      error: isCapstone ? '' : error,
-      lastCheckedAt: isCapstone ? null : lastCheckedAt,
-      isLicensed: isCapstone ? true : Boolean(license),
+      license: skipLicense ? CAPSTONE_LICENSE : license,
+      licenseProfile: skipLicense ? CAPSTONE_LICENSE : licenseProfile,
+      isExpired: skipLicense ? false : isExpired,
+      awaitingActivation: skipLicense ? false : awaitingActivation,
+      notOnSeatList: skipLicense ? false : notOnSeatList,
+      deviceLimitFull: skipLicense ? false : deviceLimitFull,
+      loading: skipLicense ? false : (authLoading || loading || !statusReady),
+      statusReady: skipLicense ? true : statusReady,
+      error: skipLicense ? '' : error,
+      lastCheckedAt: skipLicense ? null : lastCheckedAt,
+      isLicensed: skipLicense ? true : Boolean(license),
       refreshLicense,
       resolveLicenseAccess,
       waitForLicenseReady,
@@ -628,7 +629,7 @@ export function LicenseProvider({ children }) {
       authLoading,
       error,
       lastCheckedAt,
-      isCapstone,
+      skipLicense,
       refreshLicense,
       resolveLicenseAccess,
       waitForLicenseReady,

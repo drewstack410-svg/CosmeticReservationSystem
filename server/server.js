@@ -10,6 +10,8 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { getFirebaseAdmin } = require('./config/firebaseAdmin');
+const { isCapstone } = require('./config/capstone');
+const { getLicenseSystemId, isLicensingEnabled } = require('./config/license');
 const userRoutes = require('./routes/userRoutes');
 const roleRoutes = require('./routes/roleRoutes');
 const themeRoutes = require('./routes/themeRoutes');
@@ -113,6 +115,9 @@ app.get('/health', (req, res) => {
     res.json({
       status: 'OK',
       firebase: admin.getApps().length > 0 ? 'connected' : 'disconnected',
+      isCapstone: isCapstone(),
+      licensingEnabled: isLicensingEnabled(),
+      licenseSystemId: getLicenseSystemId(),
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

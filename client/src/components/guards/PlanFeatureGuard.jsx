@@ -11,10 +11,10 @@ import { isPlanFeatureEnabled } from '../../api/license';
  */
 function PlanFeatureGuard({ feature, children, fallback = '/login' }) {
   const location = useLocation();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
   const { licenseProfile, statusReady, loading } = useLicense();
 
-  if (isCapstone) {
+  if (isCapstone || !licensingEnabled) {
     return children;
   }
 

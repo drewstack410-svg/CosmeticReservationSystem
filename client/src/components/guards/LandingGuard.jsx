@@ -8,9 +8,9 @@ import { useCapstone } from '../../config/capstone';
 function LandingGuard({ children }) {
   const location = useLocation();
   const { licenseProfile, statusReady } = useLicense();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
 
-  if (isCapstone) {
+  if (isCapstone || !licensingEnabled) {
     return children;
   }
 

@@ -22,6 +22,7 @@ export function useCapstone() {
 
 export function CapstoneProvider({ children }) {
   const [isCapstone, setIsCapstone] = useState(false);
+  const [licensingEnabled, setLicensingEnabled] = useState(true);
   const [licenseSystemId, setLicenseSystemId] = useState('');
   const [ready, setReady] = useState(false);
 
@@ -36,19 +37,27 @@ export function CapstoneProvider({ children }) {
         });
         const json = await res.json().catch(() => ({}));
         const nextIsCapstone = Boolean(json.isCapstone);
+        const nextLicensingEnabled = json.licensingEnabled !== false;
         const nextLicenseSystemId = String(json.licenseSystemId || '').trim();
         applyServerPublicConfig({
           isCapstone: nextIsCapstone,
+          licensingEnabled: nextLicensingEnabled,
           licenseSystemId: nextLicenseSystemId,
         });
         if (!cancelled) {
           setIsCapstone(nextIsCapstone);
+          setLicensingEnabled(nextLicensingEnabled);
           setLicenseSystemId(nextLicenseSystemId);
         }
       } catch {
-        applyServerPublicConfig({ isCapstone: false, licenseSystemId: '' });
+        applyServerPublicConfig({
+          isCapstone: false,
+          licensingEnabled: true,
+          licenseSystemId: '',
+        });
         if (!cancelled) {
           setIsCapstone(false);
+          setLicensingEnabled(true);
           setLicenseSystemId('');
         }
       } finally {
@@ -66,8 +75,8 @@ export function CapstoneProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ isCapstone, licenseSystemId, ready }),
-    [isCapstone, licenseSystemId, ready],
+    () => ({ isCapstone, licensingEnabled, licenseSystemId, ready }),
+    [isCapstone, licensingEnabled, licenseSystemId, ready],
   );
 
   if (!ready) {

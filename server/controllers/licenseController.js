@@ -11,6 +11,7 @@ const userModel = require('../models/user');
 const subscriptionLicenseModel = require('../models/subscriptionLicense');
 const licenseService = require('../services/licenseService');
 const { isCapstone } = require('../config/capstone');
+const { isLicensingEnabled } = require('../config/license');
 
 async function resolveCaller(req) {
   const fromToken = String(req?.firebaseEmail || req?.user?.email || '').trim();
@@ -37,6 +38,7 @@ function statusPayload(result) {
     notOnSeatList: Boolean(result.notOnSeatList),
     deviceLimitFull: Boolean(result.deviceLimitFull),
     isCapstone: isCapstone(),
+    licensingEnabled: isLicensingEnabled(),
     data: result.profile,
     checkedAt: new Date().toISOString(),
   };
@@ -67,7 +69,7 @@ function getSessionIdFromRequest(req) {
  */
 async function getStatus(req, res) {
   try {
-    if (isCapstone()) {
+    if (isCapstone() || !isLicensingEnabled()) {
       return res.json(capstoneStatusPayload());
     }
 
@@ -93,7 +95,7 @@ async function getStatus(req, res) {
  */
 async function refresh(req, res) {
   try {
-    if (isCapstone()) {
+    if (isCapstone() || !isLicensingEnabled()) {
       return res.json(capstoneStatusPayload());
     }
 

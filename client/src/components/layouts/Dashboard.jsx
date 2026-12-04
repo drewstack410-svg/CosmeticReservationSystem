@@ -110,7 +110,7 @@ function DashboardLayout({ children, window }) {
   const location = useLocation();
   const { signOut, currentUser } = useAuth();
   const { permissionKeys, loading: permissionsLoading, permissions, roleKey } = usePermissions();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
   const { licenseProfile } = useLicense();
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [isClosing, setIsClosing] = React.useState(false);
@@ -250,7 +250,8 @@ function DashboardLayout({ children, window }) {
     '';
 
   const roleLabel = userProfile?.role || 'admin';
-  const showLicensingMenu = !isCapstone
+  const showLicensingMenu = licensingEnabled
+    && !isCapstone
     && !isCustomerRole(roleLabel)
     && (!licenseProfile || isLicensingUiEnabled(licenseProfile));
 

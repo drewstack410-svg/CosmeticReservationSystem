@@ -10,9 +10,9 @@ export const downloadPublicNavLink = { label: 'Download', path: '/download' };
 
 export function getPublicNavLinks(
   licenseProfile,
-  { licenseLoading = false, isCapstone = false } = {},
+  { licenseLoading = false, isCapstone = false, licensingEnabled = true } = {},
 ) {
-  if (isCapstone) {
+  if (isCapstone || !licensingEnabled) {
     return [...basePublicNavLinks, downloadPublicNavLink];
   }
 

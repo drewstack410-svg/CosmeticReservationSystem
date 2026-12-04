@@ -146,14 +146,14 @@ function AuthNavbar({ overlay = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { licenseProfile, loading: licenseLoading } = useLicense();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
   const scrolled = useScrollTrigger({ disableHysteresis: true, threshold: 16 });
 
   const useLandingPalette = overlay;
 
   const navLinks = React.useMemo(
-    () => getPublicNavLinks(licenseProfile, { licenseLoading, isCapstone }),
-    [licenseProfile, licenseLoading, isCapstone],
+    () => getPublicNavLinks(licenseProfile, { licenseLoading, isCapstone, licensingEnabled }),
+    [licenseProfile, licenseLoading, isCapstone, licensingEnabled],
   );
 
   React.useEffect(() => {

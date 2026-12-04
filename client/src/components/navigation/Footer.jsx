@@ -66,7 +66,7 @@ function Footer() {
   const location = useLocation();
   const { company } = useCompany();
   const { licenseProfile, loading: licenseLoading } = useLicense();
-  const { isCapstone } = useCapstone();
+  const { isCapstone, licensingEnabled } = useCapstone();
   const themePaletteVersion = useThemePaletteVersion();
 
   const linkSx = useMemo(
@@ -108,7 +108,7 @@ function Footer() {
     [themePaletteVersion],
   );
 
-  const companyLinks = getPublicNavLinks(licenseProfile, { licenseLoading, isCapstone });
+  const companyLinks = getPublicNavLinks(licenseProfile, { licenseLoading, isCapstone, licensingEnabled });
 
   const legalLinks = [
     { label: 'Privacy Policy', path: '/privacy-policy' },
