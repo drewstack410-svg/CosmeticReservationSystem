@@ -96,6 +96,20 @@ export function LicenseProvider({ children }) {
     licenseProfile,
   };
 
+  const lastLicenseLogRef = useRef('');
+
+  const logLicenseAccess = useCallback((access) => {
+    const data = access?.data;
+    const line = data?.capstone
+      ? 'DrewStack: licensing skipped'
+      : access?.licensed
+        ? `DrewStack: connected (${data?.ownerEmail || data?.matchedSeatEmail || 'licensed'})`
+        : `DrewStack: not connected${data?.reason || access?.expired ? ` — ${data?.reason || 'expired'}` : ' — no active subscription'}`;
+    if (lastLicenseLogRef.current === line) return;
+    lastLicenseLogRef.current = line;
+    console.log(line, data || null);
+  }, []);
+
   const flushReadyWaiters = useCallback((access) => {
     const waiters = readyWaitersRef.current;
     readyWaitersRef.current = [];
@@ -186,6 +200,7 @@ export function LicenseProvider({ children }) {
         data: CAPSTONE_LICENSE,
       });
       flushReadyWaiters(access);
+      logLicenseAccess(access);
       return access;
     }
 
@@ -317,6 +332,7 @@ export function LicenseProvider({ children }) {
       setStatusReady(true);
       setLoading(false);
       flushReadyWaiters(access);
+      logLicenseAccess(access);
       return access;
     } catch (err) {
       if (!stillCurrent()) {
@@ -354,6 +370,7 @@ export function LicenseProvider({ children }) {
         setStatusReady(true);
         setLoading(false);
         flushReadyWaiters(access);
+        logLicenseAccess(access);
         return access;
       }
       setLicense(null);
@@ -375,6 +392,7 @@ export function LicenseProvider({ children }) {
       setStatusReady(true);
       setLoading(false);
       flushReadyWaiters(access);
+      logLicenseAccess(access);
       return access;
     } finally {
       if (stillCurrent()) {
@@ -382,7 +400,7 @@ export function LicenseProvider({ children }) {
         if (!silent) setLoading(false);
       }
     }
-  }, [applyLicense, applyExpiredLicense, flushReadyWaiters, skipLicense]);
+  }, [applyLicense, applyExpiredLicense, flushReadyWaiters, logLicenseAccess, skipLicense]);
 
   // Reload when the signed-in identity changes. Token refreshes stay silent.
   useEffect(() => {
